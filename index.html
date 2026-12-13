@@ -4,24 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PasteArk 粘贴方舟 — 复制任何文字，粘贴出去是干净的</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛶</text></svg>">
+<meta name="description" content="Local redaction before you paste: ID numbers, phones, bank cards, names, addresses and secrets masked on-device. No backend.">
 <style>
-  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1a1a1a}
-  h1{font-size:28px;margin-bottom:4px}.sub{color:#555;margin-top:0}
-  textarea{width:100%;min-height:130px;font-size:16px;padding:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:10px}
-  #out{background:#f6f8f6;border:1px solid #cfe3cf;border-radius:10px;padding:12px;min-height:60px;white-space:pre-wrap;word-break:break-all}
-  button{font-size:16px;padding:10px 22px;border:0;border-radius:10px;background:#146c2e;color:#fff;cursor:pointer}
-  #stats{color:#146c2e;font-weight:600}.note{color:#777;font-size:14px}
+  :root{
+    --bg:#f4f6f4; --card:#ffffff; --ink:#17211a; --muted:#5c6a60;
+    --line:#dde5dd; --accent:#146c2e; --accent-ink:#ffffff;
+    --accent-soft:#e7f2e9; --mark:#ffe58a; --mark-ink:#4a3a00;
+    --shadow:0 1px 2px rgba(20,40,25,.05),0 8px 28px rgba(20,40,25,.07);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#101511; --card:#1a211c; --ink:#e8efe9; --muted:#9db0a2;
+      --line:#2b362e; --accent:#3fae5f; --accent-ink:#0c1710;
+      --accent-soft:#1e2f23; --mark:#8a6d1a; --mark-ink:#ffeeb8;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:780px;margin:0 auto;padding:36px 20px 56px}
+  header{margin-bottom:22px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 6px;letter-spacing:.01em}
+  .tagline{font-size:17px;margin:0;color:var(--ink)}
+  .sub{color:var(--muted);margin:8px 0 0;font-size:14.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;margin-top:16px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .card-title{font-weight:650;font-size:15px}
+  .pill{flex:none;font-size:12.5px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:2px 10px;white-space:nowrap}
+  .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:#c9a227;margin-right:6px;vertical-align:1px}
+  .pill.ready .dot{background:var(--accent)}
+  .pill.failed .dot{background:#b0b0b0}
+  textarea{width:100%;min-height:132px;resize:vertical;font:inherit;font-size:16px;
+    padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--bg);color:var(--ink)}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{font:inherit;font-size:15.5px;padding:11px 20px;border-radius:12px;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+    font-weight:650;flex:1 1 220px}
+  button.ghost{flex:0 1 auto}
+  #stats{margin:0 0 10px;font-size:14.5px;color:var(--muted);min-height:22px}
+  #stats b{color:var(--accent)}
+  .chips{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle;margin-left:4px}
+  .chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  #out{background:var(--bg);border:1px solid var(--line);border-radius:12px;
+    padding:14px;min-height:64px;white-space:pre-wrap;word-break:break-word;font-size:16px}
+  #out.empty{color:var(--muted)}
+  mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3px}
+  .note{color:var(--muted);font-size:13.5px;margin:18px 2px 0}
+  footer{color:var(--muted);font-size:13px;margin-top:26px;text-align:center}
+  @media (max-width:560px){
+    .wrap{padding:24px 14px 44px}
+    h1{font-size:25px}
+    .actions button{flex:1 1 100%}
+    .card-head{flex-wrap:wrap}
+    textarea{min-height:118px}
+  }
 </style>
 </head>
 <body>
-<h1>🛶 PasteArk 粘贴方舟</h1>
-<p class="sub">复制任何文字，本地脱敏后，再粘贴出去。原文不出设备——这一页没有后端，你输入的内容不会上传。</p>
-<p class="sub" lang="en">Paste anything here; PasteArk masks ID numbers, phone numbers (CN + US), SSNs, bank cards, plates, emails and API keys locally before you paste it elsewhere. No backend — nothing you type leaves this page. Try the sample:</p>
-<textarea id="in" placeholder="把要发出去的文字粘到这里试试：身份证、手机号、银行卡、车牌、邮箱、密钥… / Paste text to redact here…"></textarea>
-<p id="stats">等待输入</p>
-<div id="out">脱敏结果会出现在这里</div>
-<p><button id="sample" type="button">填入示例 Try a sample</button> <button id="copy" type="button">复制干净版 Copy clean version</button></p>
-<p class="note">快准狠：中文规则即时通道（身份证校验位 / 银行卡 Luhn 双重把关，不误杀订单号）；本地版另接 Patronus Ark 引擎扫英文 PII 与密钥。脱敏后请肉眼扫一遍再发——这是辅助工具，不是合规背书。</p>
+<div class="wrap">
+  <header>
+    <h1>🛶 PasteArk 粘贴方舟</h1>
+    <p class="tagline">复制任何文字，粘贴出去是干净的。</p>
+    <p class="sub">本地脱敏，原文不出设备——这一页没有后端，你输入的内容不会上传。
+      <span lang="en">Masks ID numbers, phones (CN + US), SSNs, bank cards, plates, emails, API keys, names and addresses locally, before you paste elsewhere. Nothing you type leaves this page.</span></p>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">① 粘贴要发出去的文字 <span lang="en">Paste text</span></span>
+      <span class="pill" id="modelPill"><span class="dot"></span><span id="modelStatus">正则即时 · 模型加载中…</span></span>
+    </div>
+    <textarea id="in" placeholder="身份证、手机号、银行卡、车牌、邮箱、密钥、人名、地址… / Paste text to redact here…"></textarea>
+    <div class="actions">
+      <button id="copy" class="primary" type="button">复制干净版 Copy clean version</button>
+      <button id="sample" class="ghost" type="button">填入示例 Try a sample</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><span class="card-title">② 脱敏结果 <span lang="en">Clean version</span></span></div>
+    <p id="stats">等待输入</p>
+    <div id="out" class="empty">脱敏结果会出现在这里，黄色处是被遮掉的内容</div>
+  </section>
+
+  <p class="note">快准狠：中文规则即时通道（身份证校验位 / 银行卡 Luhn 双重把关，不误杀订单号）；
+    AstrLink Guard 本地模型（约 39MB，首次加载后缓存）在后台补抓人名、地址等上下文隐私。
+    脱敏后请肉眼扫一遍再发——这是辅助工具，不是合规背书。</p>
+  <footer>PasteArk · Open Build @ Merry Shipmas · 规则 + 本地模型，全部在你的设备上运行</footer>
+</div>
+
 <script>
 const W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], CK="10X98765432";
 const idOK=s=>{s=s.replace(/ /g,"").toUpperCase();if(s.length!==18)return false;
@@ -29,64 +112,259 @@ const idOK=s=>{s=s.replace(/ /g,"").toUpperCase();if(s.length!==18)return false;
   if(!(y>=1900&&y<=2099&&m>=1&&m<=12&&d>=1&&d<=31))return false;
   let t=0;for(let i=0;i<17;i++)t+=+s[i]*W[i];return CK[t%11]===s[17];};
 const luhn=s=>{const ds=[...s].filter(c=>/\d/.test(c)).map(Number);
-  if(ds.length<16||ds.length>19)return false;let t=0,a=false;
+  if(ds.length<15||ds.length>19)return false;let t=0,a=false;
   for(let i=ds.length-1;i>=0;i--){let d=ds[i];if(a){d*=2;if(d>9)d-=9;}t+=d;a=!a;}
   return t%10===0;};
 const RULES=[
  ["身份证",/(?<!\d)\d{6} ?\d{8} ?\d{3}[\dXx](?!\d)/g,idOK,
    t=>{const s=t.replace(/ /g,"");return s.slice(0,6)+"********"+s.slice(-4);}],
- ["银行卡",/(?<!\d)(?:\d{4} ){3}\d{4}(?: \d{3})?(?!\d)|(?<!\d)\d{16,19}(?!\d)/g,luhn,
+ ["银行卡",/(?<!\d)(?:(?:\d{4}[ -]){3}\d{4}(?:[ -]\d{3})?|\d{4}[ -]\d{6}[ -]\d{5}|3[47]\d{13}|\d{16,19})(?!\d)/g,luhn,
    t=>{const s=t.replace(/\D/g,"");return s.slice(0,4)+" **** **** "+s.slice(-4);}],
- ["手机号",/(?<!\d)(?:\+86[ -]?)?1[3-9]\d(?:[ -]?\d{4}){2}(?!\d)/g,null,
+ ["手机号",/(?<!\d)(?:\+?86[ .-]?)?1[3-9]\d(?:[ .-]?\d{4}){2}(?!\d)/g,null,
    t=>{const s=t.replace(/\D/g,"").slice(-11);return s.slice(0,3)+"****"+s.slice(-4);}],
+ ["座机",/(?<!\d)(?:\(0\d{2,3}\)[ -]?|0\d{2,3}[- ])\d{7,8}(?!\d)/g,null,
+   t=>t.match(/\(?(0\d{2,3})\)?/)[1]+"-****"+t.replace(/\D/g,"").slice(-4)],
  ["SSN",/(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)/g,null,
    t=>"***-**-"+t.slice(-4)],
  ["US phone",/(?<!\d)(?:\+1[ .-]?[2-9]\d{9}|(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)[ .-]?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4})(?!\d)/g,null,
    t=>"***-***-"+t.replace(/\D/g,"").slice(-4)],
- ["车牌",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Z][A-Z0-9]{5,6}(?![A-Z0-9])/g,null,
+ ["车牌",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])/g,null,
    t=>t.slice(0,2)+"***"+t.slice(-2)],
  ["邮箱",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,null,
    t=>{const[l,d]=t.split("@");return (l.length>2?l.slice(0,2)+"***":"***")+"@"+d;}],
- ["密钥",/\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g,null,
+ ["密钥",/\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,null,
    () => "[密钥 已脱敏]"],
 ];
-function redact(text){
-  let hits=[];
+function regexHits(text){
+  // Full-width digits → half-width for detection (length-preserving,
+  // so spans stay valid against the original text).
+  const norm=text.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  const hits=[];
   for(const [kind,re,gate,mask] of RULES)
-    for(const m of text.matchAll(re))
-      if(!gate||gate(m[0])) hits.push({kind,start:m.index,end:m.index+m[0].length,masked:mask(m[0])});
-  hits.sort((a,b)=>(b.end-b.start)-(a.end-a.start)||a.start-b.start);
+    for(const m of norm.matchAll(re))
+      if(!gate||gate(m[0])) hits.push({kind,start:m.index,end:m.index+m[0].length,masked:mask(m[0]),src:"regex"});
+  return hits;
+}
+function mergeHits(hits){
+  // Longest span wins; regex wins ties (checksum-gated CN rules are primary).
+  hits.sort((a,b)=>(b.end-b.start)-(a.end-a.start)||a.start-b.start
+    ||(a.src==="regex"?0:1)-(b.src==="regex"?0:1));
   const kept=[];
   for(const h of hits) if(!kept.some(k=>h.start<k.end&&k.start<h.end)) kept.push(h);
-  kept.sort((a,b)=>a.start-b.start);
-  let out="",pos=0;
-  for(const h of kept){out+=text.slice(pos,h.start)+h.masked;pos=h.end;}
-  return {clean:out+text.slice(pos),hits:kept};
+  return kept.sort((a,b)=>a.start-b.start);
 }
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
-function run(){
+let cleanText="", modelHits=[], modelReady=false, scanSeq=0;
+
+function render(){
   const t=$("in").value;
-  if(!t.trim()){$("out").textContent="脱敏结果会出现在这里";$("stats").textContent="等待输入";return;}
-  const {clean,hits}=redact(t);
-  $("out").textContent=clean;
-  const by={};hits.forEach(h=>by[h.kind]=(by[h.kind]||0)+1);
-  $("stats").textContent=hits.length
-    ? "已脱敏 "+hits.length+" 处："+Object.entries(by).map(([k,v])=>k+"×"+v).join("、")
-    : "未发现敏感信息，可直接粘贴（仍建议肉眼扫一遍）";
+  if(!t.trim()){
+    $("out").textContent="脱敏结果会出现在这里，黄色处是被遮掉的内容";
+    $("out").classList.add("empty");
+    $("stats").textContent="等待输入";
+    cleanText=""; return;
+  }
+  const hits=mergeHits([...regexHits(t),...modelHits]);
+  let html="",pos=0,clean="";
+  for(const h of hits){
+    html+=esc(t.slice(pos,h.start))+"<mark>"+esc(h.masked)+"</mark>";
+    clean+=t.slice(pos,h.start)+h.masked;
+    pos=h.end;
+  }
+  cleanText=clean+t.slice(pos);
+  $("out").innerHTML=html+esc(t.slice(pos));
+  $("out").classList.remove("empty");
+  if(hits.length){
+    const by={};hits.forEach(h=>by[h.kind]=(by[h.kind]||0)+1);
+    $("stats").innerHTML="<b>已脱敏 "+hits.length+" 处</b><span class=\"chips\">"
+      +Object.entries(by).map(([k,v])=>"<span class=\"chip\">"+esc(k)+" ×"+v+"</span>").join("")
+      +"</span>";
+  }else{
+    $("stats").textContent=modelReady
+      ? "未发现敏感信息，可直接粘贴（仍建议肉眼扫一遍）"
+      : "正则未发现敏感信息，模型加载完会自动复查人名/地址";
+  }
 }
-$("in").addEventListener("input",run);
+$("in").addEventListener("input",()=>{ modelHits=[]; render(); scheduleModelScan(); });
 $("sample").addEventListener("click",()=>{
-  // Synthetic demo data only — same fixtures as tests/test_redact.py, no real PII.
-  $("in").value="张三，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，请把材料发我。订单号 123456789012345678 不是身份证，不该被误杀。Reach me at +1 415-555-0132, SSN 123-45-6789.";
-  run();
+  // Synthetic demo data only — same fixtures as tests, no real PII.
+  $("in").value="收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室，请把材料发我。订单号 123456789012345678 不是身份证，不该被误杀。Reach me at +1 415-555-0132, SSN 123-45-6789.";
+  modelHits=[]; render(); scheduleModelScan();
 });
 $("copy").addEventListener("click",async()=>{
   if(!$("in").value.trim()){$("stats").textContent="先粘贴文字或点「填入示例」/ Paste text or try the sample first";return;}
   try{
-    await navigator.clipboard.writeText($("out").textContent);
-    $("copy").textContent="已复制 ✓ Copied";setTimeout(()=>$("copy").textContent="复制干净版 Copy clean version",1500);
+    await navigator.clipboard.writeText(cleanText);
+    $("copy").textContent="已复制 ✓ Copied";
+    setTimeout(()=>$("copy").textContent="复制干净版 Copy clean version",1500);
   }catch(e){$("stats").textContent="复制被浏览器拦了，请手动选中下方结果复制 / Copy blocked — select the result manually";}
 });
+
+/* ---- AstrLink Guard model layer (async, optional enhancement) ----
+   QuantumNous/astrlink-guard int8 ONNX (~39MB, Apache-2.0), loaded from
+   Hugging Face CDN, cached after first load. Regex results above never
+   wait for it; if anything fails the page stays regex-only. */
+const MODEL_BASE="https://huggingface.co/QuantumNous/astrlink-guard/resolve/main/int8/";
+const LABELS={private_person:"人名",private_address:"地址",private_date:"日期",
+  account:"账号",common_secret:"密钥",email:"邮箱",phone:"电话",
+  payment_card:"银行卡",ip_address:"IP"};
+const ID2LABEL=["O","B-email","I-email","B-phone","I-phone","B-account","I-account",
+  "B-payment_card","I-payment_card","B-ip_address","I-ip_address","B-url","I-url",
+  "B-common_secret","I-common_secret","B-private_address","I-private_address",
+  "B-private_date","I-private_date","B-private_person","I-private_person"];
+let guard=null; // {ort, session, tok}
+let scanTimer=null;
+
+function setModelStatus(text,cls){
+  $("modelStatus").textContent=text;
+  $("modelPill").className="pill"+(cls?" "+cls:"");
+}
+async function cachedFetch(url,onProgress){
+  let cache=null;
+  try{ cache=await caches.open("pasteark-guard-v1"); }catch(e){}
+  if(cache){
+    const hit=await cache.match(url);
+    if(hit) return hit;
+  }
+  const res=await fetch(url);
+  if(!res.ok) throw new Error("fetch "+res.status);
+  if(onProgress&&res.body){
+    const total=+res.headers.get("content-length")||0;
+    const reader=res.body.getReader(); const chunks=[]; let got=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      chunks.push(value); got+=value.length;
+      if(total) onProgress(got/total);
+    }
+    const buf=new Uint8Array(got); let off=0;
+    for(const c of chunks){ buf.set(c,off); off+=c.length; }
+    const out=new Response(buf);
+    if(cache) cache.put(url,out.clone()).catch(()=>{});
+    return out;
+  }
+  if(cache) cache.put(url,res.clone()).catch(()=>{});
+  return res;
+}
+function alignOffsets(text,tokens){
+  // tokenizers.js gives no char offsets; align token surfaces sequentially.
+  // NFKC+lowercase comparison absorbs ，→, and full-width variants.
+  const norm=s=>s.normalize("NFKC").toLowerCase();
+  const offsets=[]; let pos=0;
+  for(const tok of tokens){
+    let surface=tok.replace(/▁/g," ");
+    if(surface.startsWith(" ")) surface=surface.slice(1);
+    if(!surface){ offsets.push([pos,pos]); continue; }
+    let found=null;
+    for(let i=pos;i<text.length&&i<pos+8;i++){
+      for(const len of [surface.length,surface.length+1,surface.length-1]){
+        if(len<1||i+len>text.length) continue;
+        if(norm(text.slice(i,i+len))===norm(surface)){ found=[i,i+len]; break; }
+      }
+      if(found) break;
+    }
+    if(!found) found=[pos,Math.min(pos+1,text.length)];
+    offsets.push(found); pos=found[1];
+  }
+  return offsets;
+}
+async function guardScan(text){
+  const {ort,session,tok}=guard;
+  const enc=tok.encode(text);
+  const ids=enc.ids.slice(1,-1), tokens=enc.tokens.slice(1,-1);
+  const offsets=alignOffsets(text,tokens);
+  const WINDOW=510, STRIDE=382, L=ID2LABEL.length;
+  const spans=[];
+  for(let s=0;s<Math.max(1,ids.length);s+=STRIDE){
+    const chunk=ids.slice(s,s+WINDOW);
+    if(!chunk.length) break;
+    const input=[0,...chunk,2], n=input.length;
+    const feeds={
+      input_ids:new ort.Tensor("int64",BigInt64Array.from(input.map(BigInt)),[1,n]),
+      attention_mask:new ort.Tensor("int64",BigInt64Array.from(input.map(()=>1n)),[1,n]),
+      token_type_ids:new ort.Tensor("int64",BigInt64Array.from(input.map(()=>0n)),[1,n]),
+    };
+    const out=await session.run(feeds);
+    const d=out.logits.data;
+    let cur=null;
+    const flush=()=>{
+      if(cur&&cur.scores.length){
+        const score=cur.scores.reduce((a,b)=>a+b,0)/cur.scores.length;
+        if(score>=0.8&&cur.end>cur.start&&LABELS[cur.label])
+          spans.push({kind:LABELS[cur.label],start:cur.start,end:cur.end,
+                      masked:"["+LABELS[cur.label]+" 已脱敏]",src:"guard"});
+      }
+      cur=null;
+    };
+    for(let i=0;i<chunk.length;i++){
+      const row=(i+1)*L;
+      let best=0;
+      for(let j=1;j<L;j++) if(d[row+j]>d[row+best]) best=j;
+      let sum=0; const exps=[];
+      for(let j=0;j<L;j++){ const e=Math.exp(d[row+j]-d[row+best]); exps.push(e); sum+=e; }
+      const label=ID2LABEL[best];
+      const [start,end]=offsets[s+i];
+      if(label==="O"||start===end){ if(label==="O") flush(); continue; }
+      const prefix=label.slice(0,1), kind=label.slice(2);
+      if(prefix==="B"||!cur||cur.label!==kind){
+        flush();
+        cur={label:kind,start,end,scores:[]};
+      }
+      cur.end=end;
+      cur.scores.push(exps[best]/sum);
+    }
+    flush();
+    if(s+WINDOW>=ids.length) break;
+  }
+  // Drop overlaps from window stride (keep first/longest via merge later).
+  return spans.filter((sp,i)=>!spans.some((o,j)=>j<i&&sp.start<o.end&&o.start<sp.end));
+}
+function scheduleModelScan(){
+  if(!modelReady) return;
+  clearTimeout(scanTimer);
+  scanTimer=setTimeout(async()=>{
+    const text=$("in").value, seq=++scanSeq;
+    if(!text.trim()) return;
+    try{
+      const hits=await guardScan(text);
+      if(seq!==scanSeq||$("in").value!==text) return; // stale
+      modelHits=hits;
+      render();
+    }catch(e){ /* model hiccup: regex result already shown */ }
+  },250);
+}
+(async()=>{
+  try{
+    const [ortMod,tokMod]=await Promise.all([
+      import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs"),
+      import("https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/dist/tokenizers.min.mjs"),
+    ]);
+    const ort=ortMod;
+    ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+    ort.env.wasm.numThreads=1;
+    const [tokJSON,tokCfg,modelBuf,dataBuf]=await Promise.all([
+      cachedFetch(MODEL_BASE+"tokenizer.json").then(r=>r.json()),
+      cachedFetch(MODEL_BASE+"tokenizer_config.json").then(r=>r.json()),
+      cachedFetch(MODEL_BASE+"model_int8.onnx").then(r=>r.arrayBuffer()),
+      cachedFetch(MODEL_BASE+"model_int8.onnx_data",p=>{
+        setModelStatus("正则即时 · 模型加载中 "+Math.round(p*100)+"%");
+      }).then(r=>r.arrayBuffer()),
+    ]);
+    const session=await ort.InferenceSession.create(new Uint8Array(modelBuf),{
+      executionProviders:["wasm"],
+      externalData:[{path:"model_int8.onnx_data",data:new Uint8Array(dataBuf)}],
+    });
+    guard={ort,session,tok:new tokMod.Tokenizer(tokJSON,tokCfg)};
+    modelReady=true;
+    setModelStatus("正则 + 本地模型就绪 ✓","ready");
+    render();
+    scheduleModelScan();
+  }catch(e){
+    setModelStatus("正则即时 · 模型未加载","failed");
+  }
+})();
+render();
 </script>
 </body>
 </html>
