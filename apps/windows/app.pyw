@@ -11,6 +11,7 @@ from windows import user, Session, Stop
 import settings
 import actions
 import threading
+import time
 from actions import engine
 
 CONFIG=Path(os.environ['LOCALAPPDATA'])/'PasteArk'/'keys.json'
@@ -55,7 +56,11 @@ class Tray:
                                          CLICK,self.icon,'PasteArk  ·  粘贴方舟'))
         return 0
 
+    last_notice=("",0)
     def notify(self,message):
+        now=time.monotonic()
+        if self.last_notice[0]==message and now-self.last_notice[1]<4: return
+        self.last_notice=(message,now)
         gui.Shell_NotifyIcon(gui.NIM_MODIFY,(self.hwnd,1,gui.NIF_INFO,CLICK,self.icon,
                                             'PasteArk',message,3500,'PasteArk',2))
 
@@ -135,7 +140,7 @@ class Tray:
             try:
                 for i,label in enumerate(('快捷键设置…','退出 PasteArk'),1):
                     gui.AppendMenu(menu,con.MF_STRING,i,label)
-                gui.AppendMenu(menu,con.MF_SEPARATOR,0,None)
+                gui.AppendMenu(menu,con.MF_SEPARATOR,0,"")
                 if self.changing:
                     gui.AppendMenu(menu,con.MF_GRAYED,3,"正在准备模型…")
                 else:
@@ -159,7 +164,12 @@ class Tray:
                 gui.DestroyMenu(menu)
         return 0
 
+    completed=None
     def hotkey(self,hwnd,msg,id,flags):
+        # WM_HOTKEY can queue while the synchronous model is busy.
+        if self.completed is not None:
+            elapsed=(user.GetMessageTime()-self.completed)&0xffffffff
+            if elapsed>=0x80000000 or elapsed<250: return 0
         if self.busy or self.editing or id not in (1,2): return 0
         if self.changing:
             self.notify("正在准备模型，请稍后重试。")
@@ -172,6 +182,7 @@ class Tray:
         except Exception:
             self.notify('未完成操作。请检查选区、输入框和剪贴板后重试。')
         finally:
+            self.completed=ct.windll.kernel32.GetTickCount()
             self.busy=False
         return 0
 
@@ -203,6 +214,21 @@ if __name__=='__main__':
         if actions.redact("电话 138\u00a01234\u00a05678") != "电话 [电话1]":
             sys.exit(4)
         tray=Tray()
+        import windows as win
+        menu=gui.CreatePopupMenu()
+        gui.AppendMenu(menu,con.MF_SEPARATOR,0,"")
+        gui.DestroyMenu(menu)
+        h=gui.CreateWindow("Edit","",con.WS_CHILD|con.ES_MULTILINE,0,0,300,100,tray.hwnd,0,tray.inst,None)
+        gui.SetWindowText(h,"😀电话 13812345678")
+        gui.SendMessage(h,0xB1,2,16)
+        if win.native_selection(h,"edit")[-1]!="电话 13812345678": sys.exit(5)
+        win.insert("第一行\r第二行",lambda:True,h)
+        if gui.GetWindowText(h)!="😀第一行\r\n第二行": sys.exit(6)
+        if win.edit_kind("WindowsForms10.RichEdit20W.app.0")!="rich": sys.exit(7)
+        password=gui.CreateWindow("Edit","",con.WS_CHILD|con.ES_PASSWORD,0,0,100,30,tray.hwnd,0,tray.inst,None)
+        try: win.safe_edit(password)
+        except Stop: pass
+        else: sys.exit(8)
         gui.DestroyWindow(tray.hwnd)
         sys.exit(0)
     import win32event

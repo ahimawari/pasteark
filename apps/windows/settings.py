@@ -47,6 +47,7 @@ def show(keys,save,icon):
             b.configure(text='按下组合键…' if capture[0]==i else pending[i].replace('+','  +  '),
                         bg=accent if capture[0]==i else bg,fg=ink if capture[0]==i else fg)
     def record(i):
+        notice.configure(fg=muted)
         capture[0]=i
         msg.set('按两个修饰键和一个字母或数字，Esc 取消录入。')
         paint()
@@ -69,6 +70,7 @@ def show(keys,save,icon):
             if capture[0] is None: root.destroy()
             else:
                 capture[0]=None
+                notice.configure(fg=muted)
                 msg.set('已取消录入')
                 paint()
             return 'break'
@@ -91,6 +93,7 @@ def show(keys,save,icon):
         paint()
         return 'break'
     def reset():
+        notice.configure(fg=muted)
         pending[:]=DEFAULT
         capture[0]=None
         msg.set('保存后恢复默认快捷键')
