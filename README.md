@@ -68,23 +68,38 @@ preview you confirmed.
 ## Repository structure
 
 ```
-index.html            Live demo (GitHub Pages entry, single file)
+core/                 Shared Rust detection, masking, aliases and restoration
+  rules.tsv           Structured detection patterns
+  bridge.js           Browser bindings
+  pasteark.wasm.gz    Generated GitHub Pages asset
+index.html            Web workspace and optional model integration
 desktop/              Windows tray preview (see desktop/README.md)
-pasteark/             Python package: rules, model adapters, CLI, clipboard
-  redact.py           Rules engine (Chinese-first, checksum-gated)
+pasteark/             Python package: native bindings, model adapters, CLI, clipboard
+  redact.py           Python span conversion and model input
   guard_adapter.py    AstrLink Guard layer (optional)
   ark_adapter.py      Patronus Ark layer (optional, English/German)
   clipboard.py        Copy-normally-paste-clean clipboard flow
   cli.py              Command-line interface
 requirements.txt      Optional Python dependencies
-SUBMISSION.md         Hackathon submission copy & disclosures
+```
+
+## Shared core
+
+Web, Windows and CLI use one Rust crate. Only the host handles UI, model inference, clipboard access and shortcuts. For equivalent output use identical options, language and model spans. The tray skips model inference. Alias maps stay local to each session.
+
+After changing core source, rules or labels, rebuild both targets and commit the generated web asset together with the source. Windows build.cmd builds the native DLL automatically.
+
+```bash
+cargo build --release --locked
+rustup target add wasm32-unknown-unknown
+python3 core/package.py
 ```
 
 ## Run it
 
 ### Web
 
-Open `index.html` in a browser, or serve the folder with any static server:
+Serve the repository over HTTP. Opening index.html via file:// cannot reliably load the core. The checked-in WASM runs in modern browsers with DecompressionStream support.
 
 ```bash
 python3 -m http.server 8000   # then open http://localhost:8000
@@ -96,10 +111,10 @@ sent anywhere.
 
 ### Python CLI / clipboard
 
-The Python version works rules-only with zero dependencies; the model layers
-are optional:
+Install stable Rust and Python 3.12. Build from the repository root. The CLI defaults to partial masking. Use --mode anon for Windows tray style placeholders. Optional model adapters can add detections.
 
 ```bash
+cargo build --release --locked
 pip install -r requirements.txt   # optional: AstrLink Guard + Patronus Ark layers
 
 echo "电话 13812345678，邮箱 test@example.com" | python -m pasteark.cli --report
@@ -139,7 +154,7 @@ them PasteArk simply runs rules-only.
 
 ## 中文简介
 
-PasteArk（粘贴方舟）：复制任何文字，粘贴前在本机自动脱敏，再粘贴出去。
+网页版、Windows 托盘和 CLI 共用 Rust 脱敏核心。网页版需要通过 HTTP 加载随附的 WASM。复制任何文字，粘贴前在本机自动脱敏，再粘贴出去。
 规则引擎即时识别身份证、手机号、银行卡、车牌、验证码、密钥等结构化信息
 （带校验位把关，订单号不误杀）；AstrLink Guard 本地模型（约 39MB int8，
 首次从 Hugging Face 下载、之后缓存）在浏览器内补抓人名、地址等上下文隐私。

@@ -4,3 +4,4 @@ __pycache__/
 
 # AstrLink Guard weights (~39MB) are fetched from Hugging Face, not committed
 models/
+/target/

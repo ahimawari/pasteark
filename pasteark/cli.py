@@ -19,6 +19,7 @@ from .redact import redact
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pasteark", description="Local clipboard redaction")
     p.add_argument("text", nargs="*", help="text to redact (default: read stdin)")
+    p.add_argument("--mode", choices=("partial","anon","full"),default="partial",help="mask mode for stdin or positional text")
     p.add_argument("--report", action="store_true", help="also print a JSON findings report to stderr")
     p.add_argument("--no-ark", action="store_true", help="skip Ark layer")
     p.add_argument("--no-guard", action="store_true", help="skip AstrLink Guard layer")
@@ -29,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     if args.clipboard_once or args.watch:
+        if args.mode != "partial":
+            p.error("--mode only applies to stdin or positional text")
         from .clipboard import ClipboardWatcher, clean_once, detect_backend
         backend = detect_backend()
         if backend is None:
@@ -61,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     text = " ".join(args.text) if args.text else sys.stdin.read()
     extra = ([] if args.no_guard else find_guard(text)) + \
         ([] if args.no_ark else find_ark(text))
-    clean, findings = redact(text, extra)
+    clean, findings = redact(text, extra, mode=args.mode)
     sys.stdout.write(clean if clean.endswith("\n") or not args.text else clean + "\n")
     if args.report:
         print(json.dumps({

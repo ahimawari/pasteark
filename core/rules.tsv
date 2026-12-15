@@ -1,0 +1,53 @@
+secret	0	-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----
+secret	0	https://hooks\.slack\.com/services/[A-Za-z0-9/_-]{10,}
+secret	0	https://(?:discord\.com|discordapp\.com)/api/webhooks/[0-9]+/[A-Za-z0-9_-]{10,}
+id	0	(?<![0-9])[0-9]{6} ?[0-9]{8} ?[0-9]{3}[0-9Xx](?![0-9])
+bank	0	(?<![0-9])(?:(?:[0-9]{4}[ -]){3}[0-9]{4}(?:[ -][0-9]{3})?|[0-9]{4}[ -][0-9]{6}[ -][0-9]{5}|3[47][0-9]{13}|[0-9]{16,19})(?![0-9])
+secret	0	\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b
+wechat	0	(?<![A-Za-z0-9_])wxid_[A-Za-z0-9_-]{4,}
+email	0	[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}
+mobile	0	(?<![0-9])(?:(?:\+?86|0086)[ .-]?)?1[3-9][0-9](?:[ .-]?[0-9]{4}){2}(?![0-9])
+landline	0	(?<![0-9])(?:\+?86[ -]?)?(?:\(0[0-9]{2,3}\)[ -]?|0[0-9]{2,3}[- ])[0-9]{7,8}(?![0-9])
+ssn	0	(?<![0-9])(?!000|666|9[0-9][0-9])[0-9]{3}-(?!00)[0-9]{2}-(?!0000)[0-9]{4}(?![0-9])
+usphone	0	(?<![0-9])(?:\+1[ .-]?[2-9][0-9]{9}|(?:\+1[ .-]?)?(?:\([2-9][0-9]{2}\)[ .-]?|[2-9][0-9]{2}[ .-])[2-9][0-9]{2}[ .-][0-9]{4})(?![0-9])
+intlphone	0	(?<![0-9])\+852[ .-]?[569][0-9]{3}[ .-]?[0-9]{4}(?![0-9])
+intlphone	0	(?<![0-9])\+886[ .-]?9[0-9]{2}[ .-]?[0-9]{3}[ .-]?[0-9]{3}(?![0-9])
+intlphone	0	(?<![0-9])09[0-9]{2}[- ][0-9]{3}[- ][0-9]{3}(?![0-9])
+intlphone	1	(?i)(?:香港|Hong Kong|HK)(?:电话|手機|手机|phone|tel)?\s*[:：]?\s*([569][0-9]{3}[ .-]?[0-9]{4})(?![0-9])
+intlphone	1	(?i)(?:台湾|台灣|Taiwan)(?:手机|手機|电话|phone)?\s*[:：]?\s*(09[0-9]{8})(?![0-9])
+intlphone	0	\+[0-9]{1,3}(?:[ .-]?\(?[0-9]{2,4}\)?)(?:[ .-][0-9]{3,4}){1,3}(?![0-9])
+plate	0	[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])
+passport	0	(?<![A-Za-z0-9])[EG][0-9]{8}(?![0-9])
+passport	1	(?i)(?:护照(?:号|号码)?|passport(?:\s*(?:no\.?|number|#))?)\s*[:：]?\s*([A-Za-z]{1,2}[0-9]{6,9})(?![A-Za-z0-9])
+ip	0	(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])
+ip	0	(?<![0-9A-Fa-f:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[A-Za-z0-9]+)(?![0-9A-Fa-f:])
+mac	0	(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])
+urlparam	1	(?i)[?&#](?:token|access_token|refresh_token|id_token|api_key|apikey|api-key|secret|password|passwd|pwd|auth|signature|sig|session|session_id|sessionid)=([^&#\s"'<>]+)
+secret	1	(?i)\bAuthorization\s*:\s*(?:Bearer|Basic|Token)\s+([A-Za-z0-9._~+/=-]{8,})
+secret	1	\bBearer\s+([A-Za-z0-9._~+/=-]{10,})
+cookie	1	\b(?:session_id|sessionid|sessionId|connect\.sid|PHPSESSID|JSESSIONID|sid)\s*[:=]\s*["']?([A-Za-z0-9._~%+/=-]{6,})
+password	1	(?i)(?:password|passwd|pwd|密码|口令)["']?\s*[:=]\s*["']([^\s"']{3,})["']
+password	1	(?i)(?:password|passwd|pwd|密码|口令)["']?\s*[:=]\s*((?:[^\s"',;，。；}\]&]|&(?![A-Za-z0-9_.-]+=)){3,})
+password	1	(?:密码|口令)(?:是|为)\s*[:：]?\s*([^\s，。；,;]{3,})
+password	1	(?i)\b(?:password|passwd|pwd)\s+is\s+["']?([^\s"',;]{3,})
+password	1	(?:登录密码|登陆密码|密码|口令)\s+([A-Za-z0-9][A-Za-z0-9._~!@#$%^&*+-]{3,})
+secret	1	(?i)\b(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|client[_-]?secret|secret[_-]?access[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|secret|token)["']?\s*[:=]\s*["']?([A-Za-z0-9._~+/=-]{8,})
+account	1	(?i)\b(?:username|user_name|account|user|账号|帐号)\s*[:=]\s*["']?([A-Za-z0-9._@-]{3,})
+otp	1	(?i)(?:验证码|校验码|动态码|短信码|一次性密码|verification code|verify code|security code|confirmation code|login code|authentication code|auth code|one[- ]time (?:code|password)|passcode|OTP)\s*(?:是|为|is|:|=)?\s*[:：]?\s*([0-9](?:[ -]?[0-9]){3,7}|[A-Za-z0-9]{4,8})(?![A-Za-z0-9])
+otp	1	(?i)(?:your code is|code is)\s*[:：]?\s*([0-9](?:[ -]?[0-9]){3,7})(?![0-9])
+otp	1	(?<![0-9A-Za-z])([0-9]{4,8})\s*(?:是|为)?\s*(?:您的|你的)?\s*(?:验证码|校验码|动态码)
+otp	1	(?i)(?<![0-9A-Za-z])([0-9]{4,8})\s+is your\s+(?:verification code|security code|one[- ]time code)
+pickup	1	(?:取件码|取货码|提货码|自提码|快递码|驿站码)\s*(?:是|为|:|=)?\s*[:：]?\s*([A-Za-z0-9]+(?:-[A-Za-z0-9]+){0,3})(?![A-Za-z0-9-])
+wechat	1	(?i)(?:微信号|WeChat\s*ID|wx号)\s*(?:是|为|:|=)?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9_-]{4,19})(?![A-Za-z0-9_-])
+wechat	1	(?i)(?:微信|WeChat)\s*(?:是|为|:|=)\s*[:：]?\s*([A-Za-z][A-Za-z0-9_-]{5,19})(?![A-Za-z0-9_-])
+wechat	1	(?:加(?:我)?微信|微信加我)\s*[:：]?\s*([A-Za-z][A-Za-z0-9_-]{5,19})(?![A-Za-z0-9_-])
+qq	1	(?:QQ号|QQ|qq)\s*(?:是|为|:|=)?\s*[:：]?\s*([0-9]{5,12})(?![0-9])
+conn	2	(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|mssql|sqlserver|oracle|cockroachdb)://([^\s/@:]+):([^\s/@]+)@
+conn	1	(?i)\b(?:redis|rediss|amqp)://:([^\s/@]+)@
+conn	2	(?i)\b(?:https?|ftp)://([^\s/@:]+):([^\s/@]+)@
+cookie	1	(?i)(?:^|[; \t])(?:[a-z0-9_.-]*(?:session|sid|auth|token|jwt|csrf|remember|login|secret|credential)[a-z0-9_.-]*)=([^;\s]+)
+cookie	1	(?i)\b(?:Set-Cookie|Cookie)\s*:\s*[A-Za-z0-9_.-]+=([^;\s]{8,})
+address	1	(?:地址|住在|寄到|送至|ship to|address)[ \t:：=]*([^\r\n。；;]+)
+address	1	(?!地址)(?<!地)([一-龥]{2,8}(?:省|市|自治区)[^。；;\r\n]{2,100}(?:街|路|区|县|村|巷)[^。；;\r\n]*)
+person	1	(?:收件人|联系人|姓名|收货人|发件人|我叫)[ \t:：=]*([一-龥·]{2,6}|[a-z]+(?: [a-z]+){0,3})
+person	1	((?:张|李|王|赵|陈|黄|刘|林|周|吴|彭|徐|杨|朱|郭|何|郑|胡|孙|马|罗|高|谢|唐|宋|许|邓|曹|梁|冯|韩|曾|肖|田|董|潘|袁|于|蒋|蔡|余|杜|叶|程|苏|魏|吕|丁|任|沈|姚|卢|姜|崔|钟|谭|陆|汪|范|金|石|廖|贾|夏|韦|方|白|邹|孟|熊|秦|邱|江|尹|薛|闫|段|雷|侯|龙|史|陶|黎|贺|顾|毛|郝|龚|邵|万|钱|严|赖|孔|武)[一-龥]{1,2}?)(?=把|说|给|住|的|和|将|在|[，。 、,！：:；\r\n]|$)

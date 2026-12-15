@@ -1,0 +1,178 @@
+{
+  "person": {
+    "en": "Name",
+    "zh": "人名",
+    "anonEn": "Person",
+    "anonZh": "人物",
+    "letters": true
+  },
+  "address": {
+    "en": "Address",
+    "zh": "地址",
+    "anonEn": "Address",
+    "anonZh": "地址"
+  },
+  "mobile": {
+    "en": "Phone",
+    "zh": "手机号",
+    "anonEn": "Phone",
+    "anonZh": "电话",
+    "anonGroup": "phone"
+  },
+  "landline": {
+    "en": "Landline",
+    "zh": "座机",
+    "anonEn": "Phone",
+    "anonZh": "电话",
+    "anonGroup": "phone"
+  },
+  "usphone": {
+    "en": "Phone",
+    "zh": "电话",
+    "anonEn": "Phone",
+    "anonZh": "电话",
+    "anonGroup": "phone"
+  },
+  "intlphone": {
+    "en": "Phone",
+    "zh": "电话",
+    "anonEn": "Phone",
+    "anonZh": "电话",
+    "anonGroup": "phone"
+  },
+  "id": {
+    "en": "ID number",
+    "zh": "身份证",
+    "anonEn": "ID",
+    "anonZh": "身份证"
+  },
+  "bank": {
+    "en": "Bank card",
+    "zh": "银行卡",
+    "anonEn": "Bank card",
+    "anonZh": "银行卡"
+  },
+  "plate": {
+    "en": "Plate",
+    "zh": "车牌",
+    "anonEn": "Plate",
+    "anonZh": "车牌"
+  },
+  "passport": {
+    "en": "Passport",
+    "zh": "护照",
+    "anonEn": "Passport",
+    "anonZh": "护照"
+  },
+  "ssn": {
+    "en": "SSN",
+    "zh": "SSN",
+    "anonEn": "SSN",
+    "anonZh": "SSN"
+  },
+  "email": {
+    "en": "Email",
+    "zh": "邮箱",
+    "anonEn": "Email",
+    "anonZh": "邮箱"
+  },
+  "wechat": {
+    "en": "WeChat ID",
+    "zh": "微信号",
+    "anonEn": "Account",
+    "anonZh": "账号",
+    "anonGroup": "account"
+  },
+  "qq": {
+    "en": "QQ",
+    "zh": "QQ号",
+    "anonEn": "Account",
+    "anonZh": "账号",
+    "anonGroup": "account"
+  },
+  "account": {
+    "en": "Account",
+    "zh": "账号",
+    "anonEn": "Account",
+    "anonZh": "账号",
+    "anonGroup": "account"
+  },
+  "otp": {
+    "en": "Verification code",
+    "zh": "验证码",
+    "anonEn": "Code",
+    "anonZh": "验证码"
+  },
+  "pickup": {
+    "en": "Pickup code",
+    "zh": "取件码",
+    "anonEn": "Pickup code",
+    "anonZh": "取件码"
+  },
+  "password": {
+    "en": "Password",
+    "zh": "密码",
+    "anonEn": "Password",
+    "anonZh": "密码"
+  },
+  "secret": {
+    "en": "Secret",
+    "zh": "密钥",
+    "anonEn": "Secret",
+    "anonZh": "密钥"
+  },
+  "cookie": {
+    "en": "Cookie/session",
+    "zh": "Cookie/会话",
+    "anonEn": "Session",
+    "anonZh": "会话"
+  },
+  "conn": {
+    "en": "Connection credentials",
+    "zh": "连接凭据",
+    "anonEn": "Connection",
+    "anonZh": "连接"
+  },
+  "urlparam": {
+    "en": "URL token",
+    "zh": "链接令牌",
+    "anonEn": "URL token",
+    "anonZh": "链接令牌"
+  },
+  "ip": {
+    "en": "IP",
+    "zh": "IP",
+    "anonEn": "IP",
+    "anonZh": "IP"
+  },
+  "mac": {
+    "en": "MAC address",
+    "zh": "MAC地址",
+    "anonEn": "MAC",
+    "anonZh": "MAC"
+  },
+  "date": {
+    "en": "Date of birth",
+    "zh": "出生日期",
+    "anonEn": "Date",
+    "anonZh": "日期"
+  },
+  "custom": {
+    "en": "Custom",
+    "zh": "自定义",
+    "anonEn": "Custom",
+    "anonZh": "自定义"
+  },
+  "manual": {
+    "en": "Manual",
+    "zh": "手动标记",
+    "anonEn": "Manual",
+    "anonZh": "手动"
+  },
+  "order": {
+    "zh": "业务编号",
+    "en": "Order",
+    "anonZh": "编号",
+    "anonEn": "Order"
+  }
+}
