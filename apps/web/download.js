@@ -7,7 +7,7 @@ if(en){
   document.querySelectorAll("[data-en]").forEach(el=>el.textContent=el.dataset.en);
 }
 const repo="https://github.com/ahimawari/pasteark";
-const version="v0.1.0-beta.1";
+const version="v0.1.0-beta.2";
 const winZip=repo+"/releases/download/"+version+"/PasteArk-Windows-x64.zip";
 const keys=k=>"<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>"+k+"</kbd>";
 const sample=t("电话 13812345678","Phone 13812345678");

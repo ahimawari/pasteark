@@ -5,9 +5,9 @@ text and masks it **locally, on your own device**, before you paste it into an
 AI chat, a group chat, a support ticket, or anywhere else. No backend, no
 account — your text is never uploaded.
 
-[Web demo](https://ahimawari.github.io/pasteark/) · [Windows x64 preview](https://github.com/ahimawari/pasteark/releases/download/v0.1.0-beta.1/PasteArk-Windows-x64.zip) · [CLI quick start](https://ahimawari.github.io/pasteark/download.html#cli)
+[Web demo](https://ahimawari.github.io/pasteark/) · [Windows x64 preview](https://github.com/ahimawari/pasteark/releases/download/v0.1.0-beta.2/PasteArk-Windows-x64.zip) · [CLI quick start](https://ahimawari.github.io/pasteark/download.html#cli)
 
-Windows 10/11 x64 用户请完整解压 ZIP，然后运行 PasteArk.exe。预览版未签名。[查看发布说明及 SHA-256](https://github.com/ahimawari/pasteark/releases/tag/v0.1.0-beta.1)
+Windows 10/11 x64 用户请完整解压 ZIP，然后运行 PasteArk.exe。预览版未签名。[查看发布说明及 SHA-256](https://github.com/ahimawari/pasteark/releases/tag/v0.1.0-beta.2)
 
 Built for the **Merry Shipmas** hackathon (Open Build track).
 
