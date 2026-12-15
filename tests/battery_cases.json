@@ -1,0 +1,605 @@
+[
+ {
+  "id": "otp-zh",
+  "expect": "HIT",
+  "text": "您的登录验证码为 483926，5 分钟内有效。请勿泄露给他人。",
+  "kind": "otp"
+ },
+ {
+  "id": "pickup",
+  "expect": "HIT",
+  "text": "取件码：8-5-1234",
+  "kind": "pickup"
+ },
+ {
+  "id": "pickup2",
+  "expect": "HIT",
+  "text": "您的包裹已到驿站，取件码 3-2-8891，请及时领取",
+  "kind": "pickup"
+ },
+ {
+  "id": "pickup3",
+  "expect": "HIT",
+  "text": "取件码：A1234",
+  "kind": "pickup"
+ },
+ {
+  "id": "otp-en",
+  "expect": "HIT",
+  "text": "Your verification code is 483926. It expires in 5 minutes.",
+  "kind": "otp"
+ },
+ {
+  "id": "otp-en2",
+  "expect": "HIT",
+  "text": "OTP: 771204 do not share",
+  "kind": "otp"
+ },
+ {
+  "id": "wechat",
+  "expect": "HIT",
+  "text": "微信号：wxid_abc123xyz，加我",
+  "kind": "wechat"
+ },
+ {
+  "id": "wechat2",
+  "expect": "HIT",
+  "text": "我的微信是 zhangsan_2024",
+  "kind": "wechat"
+ },
+ {
+  "id": "qq",
+  "expect": "HIT",
+  "text": "QQ号 123456789",
+  "kind": "qq"
+ },
+ {
+  "id": "cookie",
+  "expect": "HIT",
+  "text": "Cookie: session=abc123def456ghi789; theme=dark",
+  "kind": "cookie"
+ },
+ {
+  "id": "sessionid",
+  "expect": "HIT",
+  "text": "session_id=9f8e7d6c5b4a3210fedcba",
+  "kind": "cookie"
+ },
+ {
+  "id": "dbconn",
+  "expect": "HIT",
+  "text": "DATABASE_URL=postgres://dbuser:s3cretPass@db.example.com:5432/mydb",
+  "kind": "conn"
+ },
+ {
+  "id": "dbconn2",
+  "expect": "HIT",
+  "text": "mysql://root:rootpass123@192.168.1.10:3306/app",
+  "kind": "conn"
+ },
+ {
+  "id": "urltoken",
+  "expect": "HIT",
+  "text": "https://example.com/reset?token=eyJhbGciOiJIUzI1NiJ9abcdef&next=/home",
+  "kind": "urlparam"
+ },
+ {
+  "id": "urltoken2",
+  "expect": "HIT",
+  "text": "https://example.com/callback?access_token=abc123def456ghi789jkl",
+  "kind": "urlparam"
+ },
+ {
+  "id": "ipv4",
+  "expect": "HIT",
+  "text": "服务器 IP 192.168.1.100 端口 8080",
+  "kind": "ip"
+ },
+ {
+  "id": "ipv4pub",
+  "expect": "HIT",
+  "text": "client ip 203.0.113.45 logged in",
+  "kind": "ip"
+ },
+ {
+  "id": "ipv6",
+  "expect": "HIT",
+  "text": "IPv6 地址 2001:db8:85a3::8a2e:370:7334",
+  "kind": "ip"
+ },
+ {
+  "id": "password-eq",
+  "expect": "HIT",
+  "text": "password=hunter2secret",
+  "kind": "password"
+ },
+ {
+  "id": "password-zh",
+  "expect": "HIT",
+  "text": "密码是 hunter2，别告诉别人",
+  "kind": "password"
+ },
+ {
+  "id": "bearer",
+  "expect": "HIT",
+  "text": "Authorization: Bearer abc123def456ghi789jkl012",
+  "kind": "secret"
+ },
+ {
+  "id": "jwt",
+  "expect": "HIT",
+  "text": "token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+  "kind": "secret"
+ },
+ {
+  "id": "aws",
+  "expect": "HIT",
+  "text": "AWS key AKIAIOSFODNN7EXAMPLE secret wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+  "kind": "secret"
+ },
+ {
+  "id": "sk",
+  "expect": "HIT",
+  "text": "api key sk-1234567890abcdefghijklmnopqrstuv",
+  "kind": "secret"
+ },
+ {
+  "id": "ghp",
+  "expect": "HIT",
+  "text": "ghp_1234567890abcdefghijklmnopqrstuvwx",
+  "kind": "secret"
+ },
+ {
+  "id": "privkey",
+  "expect": "HIT",
+  "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA1234567890\n-----END RSA PRIVATE KEY-----",
+  "kind": "secret"
+ },
+ {
+  "id": "fw-phone",
+  "expect": "HIT",
+  "text": "电话 １３８１２３４５６７８",
+  "kind": "mobile",
+  "pyKind": "phone"
+ },
+ {
+  "id": "spaced-phone",
+  "expect": "HIT",
+  "text": "电话 138 1234 5678",
+  "kind": "mobile",
+  "pyKind": "phone"
+ },
+ {
+  "id": "dash-phone",
+  "expect": "HIT",
+  "text": "电话 138-1234-5678",
+  "kind": "mobile",
+  "pyKind": "phone"
+ },
+ {
+  "id": "landline",
+  "expect": "HIT",
+  "text": "座机 010-12345678",
+  "kind": "landline"
+ },
+ {
+  "id": "hk-phone",
+  "expect": "HIT",
+  "text": "香港电话 +852 9123 4567",
+  "kind": "intlphone"
+ },
+ {
+  "id": "tw-phone",
+  "expect": "HIT",
+  "text": "台湾手机 0912-345-678",
+  "kind": "intlphone"
+ },
+ {
+  "id": "email",
+  "expect": "HIT",
+  "text": "邮箱 test.user+tag@example.co.uk",
+  "kind": "email"
+ },
+ {
+  "id": "plate",
+  "expect": "HIT",
+  "text": "车牌京A12345",
+  "kind": "plate"
+ },
+ {
+  "id": "plate-ev",
+  "expect": "HIT",
+  "text": "车牌沪AD12345",
+  "kind": "plate"
+ },
+ {
+  "id": "bank-spaced",
+  "expect": "HIT",
+  "text": "银行卡 6222 0212 3456 7890 128",
+  "kind": "bank",
+  "pyKind": "bank_card"
+ },
+ {
+  "id": "bank-bare",
+  "expect": "HIT",
+  "text": "银行卡 6222021234567890128",
+  "kind": "bank",
+  "pyKind": "bank_card"
+ },
+ {
+  "id": "idcard",
+  "expect": "HIT",
+  "text": "身份证 110101199003078881",
+  "kind": "id",
+  "pyKind": "id_card"
+ },
+ {
+  "id": "passport-cn",
+  "expect": "HIT",
+  "text": "护照号 E12345678",
+  "kind": "passport"
+ },
+ {
+  "id": "passport-us",
+  "expect": "HIT",
+  "text": "passport No. C12345678",
+  "kind": "passport"
+ },
+ {
+  "id": "ssn",
+  "expect": "HIT",
+  "text": "SSN 123-45-6789",
+  "kind": "ssn"
+ },
+ {
+  "id": "usphone",
+  "expect": "HIT",
+  "text": "call +1 415-555-0132",
+  "kind": "usphone",
+  "pyKind": "phone_us"
+ },
+ {
+  "id": "name-addr-zh",
+  "expect": "HIT",
+  "text": "收件人李小明，地址北京市海淀区中关村大街27号院3号楼502室",
+  "kind": "person",
+  "model": true
+ },
+ {
+  "id": "name-en",
+  "expect": "HIT",
+  "text": "Hi, I am Jane Miller at 428 Maple Street, Springfield",
+  "kind": "person",
+  "model": true
+ },
+ {
+  "id": "alipay",
+  "expect": "HIT",
+  "text": "支付宝账号 13812345678",
+  "kind": "mobile",
+  "pyKind": "phone"
+ },
+ {
+  "id": "order18",
+  "expect": "FP",
+  "text": "订单号 123456789012345678 已发货"
+ },
+ {
+  "id": "date",
+  "expect": "FP",
+  "text": "会议在 2026-12-20 15:00 举行"
+ },
+ {
+  "id": "timestamp",
+  "expect": "FP",
+  "text": "timestamp 1735689600 created"
+ },
+ {
+  "id": "amount",
+  "expect": "FP",
+  "text": "金额 ¥1,234.56 已到账"
+ },
+ {
+  "id": "room",
+  "expect": "FP",
+  "text": "会议室 502 室，下午三点"
+ },
+ {
+  "id": "flight",
+  "expect": "FP",
+  "text": "航班 CA183 明天起飞"
+ },
+ {
+  "id": "version",
+  "expect": "FP",
+  "text": "version 1.31.1 released, node v24.22.1"
+ },
+ {
+  "id": "ordinary",
+  "expect": "FP",
+  "text": "今天买了 3 个苹果，一共 25 元，走了 8000 步"
+ },
+ {
+  "id": "order16",
+  "expect": "FP",
+  "text": "订单 2026121312345678 金额 1299.00 元"
+ },
+ {
+  "id": "year",
+  "expect": "FP",
+  "text": "2026 年 12 月 15 日"
+ },
+ {
+  "id": "code-snippet",
+  "expect": "FP",
+  "text": "def calculate_total(items): return sum(i.price for i in items)"
+ },
+ {
+  "id": "url-public",
+  "expect": "FP",
+  "text": "日志见 https://github.com/ahimawari/pasteark 请查收"
+ },
+ {
+  "id": "percent",
+  "expect": "FP",
+  "text": "完成率 98.5%，共 1234 条记录"
+ },
+ {
+  "id": "otp-brief",
+  "expect": "HIT",
+  "text": "【测试平台】您的登录验证码为 483926，5 分钟内有效",
+  "kind": "otp",
+  "notContain": [
+   "483926"
+  ]
+ },
+ {
+  "id": "otp-spaced",
+  "expect": "HIT",
+  "text": "验证码 4 8 3 9 2 6，请勿泄露",
+  "kind": "otp",
+  "notContain": [
+   "4 8 3 9 2 6"
+  ]
+ },
+ {
+  "id": "otp-fullwidth",
+  "expect": "HIT",
+  "text": "验证码为 ４８３９２６",
+  "kind": "otp",
+  "notContain": [
+   "４８３９２６"
+  ]
+ },
+ {
+  "id": "otp-reverse",
+  "expect": "HIT",
+  "text": "483926 是您的验证码，5分钟内有效",
+  "kind": "otp",
+  "notContain": [
+   "483926"
+  ]
+ },
+ {
+  "id": "otp-alpha",
+  "expect": "HIT",
+  "text": "Your verification code is A3F9K2",
+  "kind": "otp",
+  "notContain": [
+   "A3F9K2"
+  ]
+ },
+ {
+  "id": "sk-ant",
+  "expect": "HIT",
+  "text": "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789",
+  "kind": "secret",
+  "notContain": [
+   "sk-ant-api03"
+  ]
+ },
+ {
+  "id": "hf",
+  "expect": "HIT",
+  "text": "hf_abcdefghijklmnopqrstuvwxyz0123456789",
+  "kind": "secret",
+  "notContain": [
+   "hf_abc"
+  ]
+ },
+ {
+  "id": "npm",
+  "expect": "HIT",
+  "text": "npm_abcdefghijklmnopqrstuvwxyz0123456789",
+  "kind": "secret",
+  "notContain": [
+   "npm_abc"
+  ]
+ },
+ {
+  "id": "pypi",
+  "expect": "HIT",
+  "text": "pypi-AgEIcHlwaS5vcmcCJDUwMGY5ZjEwLWFiY2QtMTIzNA",
+  "kind": "secret",
+  "notContain": [
+   "pypi-AgEI"
+  ]
+ },
+ {
+  "id": "stripe",
+  "expect": "HIT",
+  "text": "sk_live_51H7exampleabcdefghijklmnopqrstuvwxyz",
+  "kind": "secret",
+  "notContain": [
+   "sk_live_51"
+  ]
+ },
+ {
+  "id": "sendgrid",
+  "expect": "HIT",
+  "text": "SG.abcdefghijklmnopqrstuv.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
+  "kind": "secret",
+  "notContain": [
+   "SG.abc"
+  ]
+ },
+ {
+  "id": "slack-webhook",
+  "expect": "HIT",
+  "text": "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+  "kind": "secret",
+  "notContain": [
+   "hooks.slack.com"
+  ]
+ },
+ {
+  "id": "apikey-ctx",
+  "expect": "HIT",
+  "text": "api_key=abc123def456ghi789",
+  "kind": "secret",
+  "notContain": [
+   "abc123def456"
+  ]
+ },
+ {
+  "id": "aws-secret-ctx",
+  "expect": "HIT",
+  "text": "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+  "kind": "secret",
+  "notContain": [
+   "wJalrXUtnFEMI"
+  ]
+ },
+ {
+  "id": "pw-quoted",
+  "expect": "HIT",
+  "text": "\"password\": \"hunter2secret\"",
+  "kind": "password",
+  "notContain": [
+   "hunter2secret"
+  ]
+ },
+ {
+  "id": "pw-colon-zh",
+  "expect": "HIT",
+  "text": "密码：abc12345",
+  "kind": "password",
+  "notContain": [
+   "abc12345"
+  ]
+ },
+ {
+  "id": "set-cookie",
+  "expect": "HIT",
+  "text": "Set-Cookie: sessionid=abc123def456; Path=/; HttpOnly",
+  "kind": "cookie",
+  "notContain": [
+   "abc123def456"
+  ]
+ },
+ {
+  "id": "url-password",
+  "expect": "HIT",
+  "text": "https://example.com/login?user=tom&password=hunter2secret&next=/home",
+  "kind": "urlparam",
+  "notContain": [
+   "hunter2secret"
+  ]
+ },
+ {
+  "id": "basic-auth",
+  "expect": "HIT",
+  "text": "https://admin:hunter2secret@example.com/admin",
+  "kind": "conn",
+  "notContain": [
+   "hunter2secret"
+  ]
+ },
+ {
+  "id": "hk-context",
+  "expect": "HIT",
+  "text": "香港电话 9123 4567",
+  "kind": "intlphone",
+  "notContain": [
+   "9123 4567"
+  ]
+ },
+ {
+  "id": "tw-plus886",
+  "expect": "HIT",
+  "text": "+886 912 345 678",
+  "kind": "intlphone",
+  "notContain": [
+   "912 345 678"
+  ]
+ },
+ {
+  "id": "uk-phone",
+  "expect": "HIT",
+  "text": "call +44 20 7946 0958 please",
+  "kind": "intlphone",
+  "notContain": [
+   "7946 0958"
+  ]
+ },
+ {
+  "id": "mac",
+  "expect": "HIT",
+  "text": "MAC AA:BB:CC:DD:EE:FF",
+  "kind": "mac",
+  "notContain": [
+   "CC:DD:EE:FF"
+  ]
+ },
+ {
+  "id": "devlog",
+  "expect": "HIT",
+  "text": "2026-12-15 INFO login user=admin password=hunter2secret token=abc123def456 session_id=xyz789abc",
+  "kind": "password",
+  "notContain": [
+   "hunter2secret",
+   "abc123def456",
+   "xyz789abc"
+  ]
+ },
+ {
+  "id": "pw-prose",
+  "expect": "FP",
+  "text": "Your password must be at least 8 characters"
+ },
+ {
+  "id": "pw-prose-zh",
+  "expect": "FP",
+  "text": "密码不能为空，请重新输入"
+ },
+ {
+  "id": "version4",
+  "expect": "FP",
+  "text": "build v1.2.3.4 released"
+ },
+ {
+  "id": "host-port",
+  "expect": "FP",
+  "text": "https://example.com:8080/@tom 看这个"
+ },
+ {
+  "id": "token-count",
+  "expect": "FP",
+  "text": "token_count=12345678"
+ },
+ {
+  "id": "wechat-weak",
+  "expect": "FP",
+  "text": "WeChat is popular in China"
+ },
+ {
+  "id": "time",
+  "expect": "FP",
+  "text": "会议 12:30:45 开始"
+ },
+ {
+  "id": "placeholder",
+  "expect": "FP",
+  "text": "api_key=your_api_key_here"
+ }
+]
