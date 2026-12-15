@@ -1,0 +1,38 @@
+name: Windows portable
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build portable app with offline model
+        shell: cmd
+        run: apps\windows\build.cmd
+      - name: Verify bundled app and offline inference
+        shell: pwsh
+        run: |
+          $dir = 'apps/windows/dist/PasteArk'
+          Copy-Item apps/windows/README.md "$dir/README.md"
+          $revision = (Get-Content core/astrlink-guard.json -Raw | ConvertFrom-Json).revision
+          Invoke-WebRequest "https://huggingface.co/QuantumNous/astrlink-guard/resolve/$revision/LICENSE" -OutFile "$dir/AstrLink-Guard-LICENSE.txt"
+          $p = Start-Process "$dir/PasteArk.exe" -ArgumentList '--self-test' -PassThru
+          if (!$p.WaitForExit(90000) -or $p.ExitCode -ne 0) { throw "Self-test failed $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PasteArk-Windows-x64
+          path: apps/windows/dist/PasteArk/
+          if-no-files-found: error
+          retention-days: 30

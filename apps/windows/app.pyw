@@ -185,6 +185,24 @@ class Tray:
 if __name__=='__main__':
     try: user.SetProcessDpiAwarenessContext(ct.c_void_p(-4))
     except AttributeError: user.SetProcessDPIAware()
+    if sys.argv[1:]==["--self-test"]:
+        from comtypes.client import GetModule, CreateObject
+        from tkinter import Tk
+        lib=GetModule("UIAutomationCore.dll")
+        automation=CreateObject(lib.CUIAutomation,interface=lib.IUIAutomation)
+        root=Tk()
+        root.withdraw()
+        root.iconbitmap(str(ICON))
+        root.destroy()
+        sample="Please contact Jane Smith at 123 Main Street, Boston, MA. 电话 13812345678"
+        result=engine.process(sample,lang="zh",mode="anon")
+        if "13812345678" in result["clean"] or "Jane Smith" in result["clean"] or not any(h["src"]=="guard" for h in result["hits"]):
+            sys.exit(2)
+        if engine.invoke(op="restore",text=result["clean"],aliases=result["aliases"])["text"]!=sample:
+            sys.exit(3)
+        tray=Tray()
+        gui.DestroyWindow(tray.hwnd)
+        sys.exit(0)
     import win32event
     lock=win32event.CreateMutex(None,False,r'Local\PasteArk.Tray')
     if api.GetLastError()!=183:
