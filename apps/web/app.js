@@ -20,6 +20,7 @@ function restoreReply(text,aliases){
 const STR={
   en:{
     title:"PasteArk — Copy anything, paste it masked",
+    windowsApp:"Windows app",cliApp:"Command line",
     tagline:"Copy anything, paste it masked.",
     sub:"Detection runs on your device and your text is never uploaded. The local model downloads on first load.",
     placeholder:"Paste text here…",
@@ -87,6 +88,7 @@ const STR={
   },
   zh:{
     title:"PasteArk 粘贴方舟 — 复制任何文字，粘贴出去已脱敏",
+    windowsApp:"Windows 桌面版",cliApp:"命令行 CLI",
     tagline:"分享前，先隐去私密信息",
     sub:"检测在本机进行，文字不上传。本地模型首次加载时需要联网下载。",
     placeholder:"把文字粘贴到这里…",

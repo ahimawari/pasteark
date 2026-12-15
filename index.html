@@ -135,7 +135,7 @@ try{
   /* ---- hero (empty state only; collapses when work starts) ---- */
   #hero{text-align:center;margin:40px 0 28px;overflow:hidden;
     transition:opacity var(--dur) var(--ease),margin var(--dur-slow) var(--ease),
-      max-height var(--dur-slow) var(--ease);max-height:220px}
+      max-height var(--dur-slow) var(--ease);max-height:420px}
   body[data-ui="working"] #hero{opacity:0;visibility:hidden;max-height:0;margin:0}
   h1{font-size:var(--fs-display);line-height:1.2;margin:0 0 10px;
     letter-spacing:-.01em;font-weight:750;text-wrap:balance}
@@ -423,6 +423,14 @@ try{
     html{scroll-behavior:auto}
     .status-ic .spin{animation:none}
   }
+  .versions{display:flex;justify-content:center;align-items:center;gap:6px;margin:14px 0 3px}
+  .versions a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:5px 13px;color:var(--accent-soft-ink);border-radius:99px;text-decoration:none;font-size:14px;font-weight:600}
+  .versions a:hover,.versions a:focus-visible{background:var(--accent-soft)}
+  .versions a:focus-visible{outline:2px solid currentColor}
+  .versions .ic{width:17px;height:17px}
+  .versions:has(a:hover) a:not(:hover){color:var(--muted)}
+  .versions i{height:14px;border-left:1px solid var(--line-strong)}
+  #hero{margin-bottom:16px}
 </style>
 </head>
 <body data-ui="empty">
@@ -487,6 +495,11 @@ try{
   <header id="hero">
     <h1 data-i18n="tagline"></h1>
     <p class="sub" data-i18n="sub"></p>
+    <nav class="versions" aria-label="PasteArk">
+      <a href="./download.html#windows" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg><span data-i18n="windowsApp">Windows</span></a>
+      <i aria-hidden="true"></i>
+      <a href="./download.html#cli" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg><span data-i18n="cliApp">CLI</span></a>
+    </nav>
   </header>
 
   <main class="workspace">
