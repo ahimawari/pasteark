@@ -130,6 +130,8 @@ const RULES=[
    t=>"***-***-"+t.replace(/\D/g,"").slice(-4)],
  ["车牌",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])/g,null,
    t=>t.slice(0,2)+"***"+t.slice(-2)],
+ ["护照",/(?<![A-Za-z0-9])[EG]\d{8}(?!\d)/g,null,
+   t=>t.slice(0,1)+"****"+t.slice(-4)],
  ["邮箱",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,null,
    t=>{const[l,d]=t.split("@");return (l.length>2?l.slice(0,2)+"***":"***")+"@"+d;}],
  ["密钥",/\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,null,
@@ -143,6 +145,13 @@ function regexHits(text){
   for(const [kind,re,gate,mask] of RULES)
     for(const m of norm.matchAll(re))
       if(!gate||gate(m[0])) hits.push({kind,start:m.index,end:m.index+m[0].length,masked:mask(m[0]),src:"regex"});
+  // Other passport formats only count with an explicit label next to them.
+  const ctx=/(?:护照(?:号|号码)?|passport(?:\s*(?:no\.?|number|#))?)\s*[:：]?\s*([A-Za-z]{1,2}\d{6,9})(?![A-Za-z0-9])/gi;
+  for(const m of norm.matchAll(ctx)){
+    const start=m.index+m[0].length-m[1].length;
+    hits.push({kind:"护照",start,end:start+m[1].length,
+      masked:m[1].slice(0,1)+"****"+m[1].slice(-4),src:"regex"});
+  }
   return hits;
 }
 function mergeHits(hits){
@@ -317,8 +326,11 @@ async function guardScan(text){
     flush();
     if(s+WINDOW>=ids.length) break;
   }
+  // Flight designators (CA183) are public itinerary data, not PII; the
+  // model sometimes tags them as addresses. Drop exact-shape spans.
+  const kept=spans.filter(sp=>!/^[A-Z]{2}\d{3,4}[A-Z]?$/.test(text.slice(sp.start,sp.end).trim()));
   // Drop overlaps from window stride (keep first/longest via merge later).
-  return spans.filter((sp,i)=>!spans.some((o,j)=>j<i&&sp.start<o.end&&o.start<sp.end));
+  return kept.filter((sp,i)=>!kept.some((o,j)=>j<i&&sp.start<o.end&&o.start<sp.end));
 }
 function scheduleModelScan(){
   if(!modelReady) return;
