@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PasteArk 粘贴方舟 — 复制任何文字，粘贴出去是干净的</title>
+<title>PasteArk — Copy anything, paste it clean</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛶</text></svg>">
-<meta name="description" content="Local redaction before you paste: ID numbers, phones, bank cards, names, addresses and secrets masked on-device. No backend.">
+<meta name="description" content="Private data masked locally before you paste: ID numbers, phones, bank cards, names, addresses and secrets. Nothing is uploaded.">
 <style>
   :root{
     --bg:#f4f6f4; --card:#ffffff; --ink:#17211a; --muted:#5c6a60;
@@ -26,44 +26,49 @@
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
     line-height:1.6;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:780px;margin:0 auto;padding:36px 20px 56px}
-  header{margin-bottom:22px}
-  h1{font-size:30px;line-height:1.25;margin:0 0 6px;letter-spacing:.01em}
-  .tagline{font-size:17px;margin:0;color:var(--ink)}
-  .sub{color:var(--muted);margin:8px 0 0;font-size:14.5px}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 20px 48px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{font-weight:700;font-size:17px;letter-spacing:.01em}
+  .lang-toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;
+    overflow:hidden;background:var(--card)}
+  .lang-toggle button{font:inherit;font-size:13px;padding:5px 13px;border:0;
+    background:transparent;color:var(--muted);cursor:pointer}
+  .lang-toggle button.active{background:var(--accent);color:var(--accent-ink);font-weight:650}
+  header{text-align:center;margin:34px 0 26px}
+  h1{font-size:31px;line-height:1.25;margin:0 0 8px;letter-spacing:.01em}
+  .sub{color:var(--muted);margin:0;font-size:15px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    box-shadow:var(--shadow);padding:18px;margin-top:16px}
-  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-  .card-title{font-weight:650;font-size:15px}
+    box-shadow:var(--shadow);padding:16px}
+  textarea{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:16px;
+    padding:14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--bg);color:var(--ink)}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .paste-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+  #sample{font:inherit;font-size:14px;padding:6px 4px;border:0;background:none;
+    color:var(--accent);font-weight:600;cursor:pointer}
+  #sample:hover{text-decoration:underline}
   .pill{flex:none;font-size:12.5px;color:var(--muted);border:1px solid var(--line);
     border-radius:999px;padding:2px 10px;white-space:nowrap}
   .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;
     background:#c9a227;margin-right:6px;vertical-align:1px}
   .pill.ready .dot{background:var(--accent)}
   .pill.failed .dot{background:#b0b0b0}
-  textarea{width:100%;min-height:132px;resize:vertical;font:inherit;font-size:16px;
-    padding:12px 14px;border:1px solid var(--line);border-radius:12px;
-    background:var(--bg);color:var(--ink)}
-  textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-  button{font:inherit;font-size:15.5px;padding:11px 20px;border-radius:12px;cursor:pointer;
-    border:1px solid var(--line);background:var(--card);color:var(--ink)}
-  button:active{transform:translateY(1px)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
-    font-weight:650;flex:1 1 220px}
-  button.ghost{flex:0 1 auto}
+  #resultCard{margin-top:16px;scroll-margin-top:16px;
+    transition:box-shadow .3s,border-color .3s}
+  #resultCard[hidden]{display:none}
+  #resultCard.flash{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
   #stats{margin:0 0 10px;font-size:14.5px;color:var(--muted);min-height:22px}
   #stats b{color:var(--accent)}
   .chips{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle;margin-left:4px}
   .chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;
     padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
   #out{background:var(--bg);border:1px solid var(--line);border-radius:12px;
-    padding:14px;min-height:64px;white-space:pre-wrap;word-break:break-word;font-size:16px}
-  #out.empty{color:var(--muted)}
-  #resultCard{scroll-margin-top:16px;transition:box-shadow .3s,border-color .3s}
-  #resultCard.flash{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
-  .copy-hint{color:var(--muted);font-size:13.5px;margin:10px 2px 0}
-  #copy2{width:100%;margin-top:12px;padding:14px 20px;font-size:16.5px}
+    padding:14px;min-height:56px;white-space:pre-wrap;word-break:break-word;font-size:16px}
+  button.primary{font:inherit;background:var(--accent);border:1px solid var(--accent);
+    color:var(--accent-ink);font-weight:650;border-radius:12px;cursor:pointer}
+  button.primary:active{transform:translateY(1px)}
+  #copy{width:100%;margin-top:12px;padding:14px 20px;font-size:16.5px}
+  .copy-hint{color:var(--muted);font-size:13px;margin:9px 2px 0;text-align:center}
   mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3px}
   #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
     background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 20px;
@@ -71,54 +76,115 @@
     pointer-events:none;transition:opacity .25s,transform .25s;z-index:10;
     max-width:calc(100vw - 32px);text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  .note{color:var(--muted);font-size:13.5px;margin:18px 2px 0}
-  footer{color:var(--muted);font-size:13px;margin-top:26px;text-align:center}
+  footer{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}
   @media (max-width:560px){
-    .wrap{padding:24px 14px 44px}
+    .wrap{padding:20px 14px 40px}
+    header{margin:26px 0 20px}
     h1{font-size:25px}
-    .actions button{flex:1 1 100%}
-    .card-head{flex-wrap:wrap}
-    textarea{min-height:118px}
+    textarea{min-height:132px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="topbar">
+    <span class="brand">🛶 PasteArk</span>
+    <span class="lang-toggle" role="group" aria-label="Language">
+      <button id="langEn" type="button">EN</button><button id="langZh" type="button">中文</button>
+    </span>
+  </div>
+
   <header>
-    <h1>🛶 PasteArk 粘贴方舟</h1>
-    <p class="tagline">复制任何文字，粘贴出去是干净的。</p>
-    <p class="sub">本地脱敏，原文不出设备——这一页没有后端，你输入的内容不会上传。
-      <span lang="en">Masks ID numbers, phones (CN + US), SSNs, bank cards, plates, emails, API keys, names and addresses locally, before you paste elsewhere. Nothing you type leaves this page.</span></p>
+    <h1 data-i18n="tagline"></h1>
+    <p class="sub" data-i18n="sub"></p>
   </header>
 
   <section class="card">
-    <div class="card-head">
-      <span class="card-title">① 粘贴要发出去的文字 <span lang="en">Paste text</span></span>
-      <span class="pill" id="modelPill"><span class="dot"></span><span id="modelStatus">正则即时 · 模型加载中…</span></span>
-    </div>
-    <textarea id="in" placeholder="身份证、手机号、银行卡、车牌、邮箱、密钥、人名、地址… / Paste text to redact here…"></textarea>
-    <div class="actions">
-      <button id="copy" class="primary" type="button">复制干净版 Copy clean version</button>
-      <button id="sample" class="ghost" type="button">填入示例 Try a sample</button>
+    <textarea id="in" autofocus></textarea>
+    <div class="paste-foot">
+      <button id="sample" type="button" data-i18n="sample"></button>
+      <span class="pill" id="modelPill"><span class="dot"></span><span id="modelStatus"></span></span>
     </div>
   </section>
 
-  <section class="card" id="resultCard">
-    <div class="card-head"><span class="card-title">② 脱敏结果 <span lang="en">Clean version</span></span></div>
-    <p id="stats">等待输入</p>
-    <div id="out" class="empty">脱敏结果会出现在这里，黄色处是被遮掉的内容</div>
-    <button id="copy2" class="primary" type="button">复制干净版 Copy clean version</button>
-    <p class="copy-hint">粘贴后干净版会自动复制到剪贴板，直接去目标处粘贴即可；想再复制一次就点上面的按钮。 <span lang="en">The clean version is auto-copied to your clipboard — just paste it where you need it.</span></p>
+  <section class="card" id="resultCard" hidden>
+    <p id="stats"></p>
+    <div id="out"></div>
+    <button id="copy" class="primary" type="button" data-i18n="copy"></button>
+    <p class="copy-hint" data-i18n="copyHint"></p>
   </section>
 
-  <p class="note">快准狠：中文规则即时通道（身份证校验位 / 银行卡 Luhn 双重把关，不误杀订单号）；
-    AstrLink Guard 本地模型（约 39MB，首次加载后缓存）在后台补抓人名、地址等上下文隐私。
-    脱敏后请肉眼扫一遍再发——这是辅助工具，不是合规背书。</p>
-  <footer>PasteArk · Open Build @ Merry Shipmas · 规则 + 本地模型，全部在你的设备上运行</footer>
+  <footer data-i18n="footer"></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* ---- i18n: English by default, toggle persists ---- */
+const STR={
+  en:{
+    title:"PasteArk — Copy anything, paste it clean",
+    tagline:"Copy anything, paste it clean.",
+    sub:"Private data is masked on your device — nothing is uploaded.",
+    placeholder:"Paste text here…",
+    sample:"Try a sample",
+    copy:"Copy clean version",
+    copied:"Copied ✓",
+    copyHint:"Auto-copied — just paste it where you need it.",
+    masked:n=>n+" masked",
+    noneReady:"Nothing sensitive found — still give it a quick look.",
+    nonePending:"No matches yet — the local model will re-check names & addresses.",
+    modelLoading:"Loading local model…",
+    modelReady:"Local model ready ✓",
+    modelFailed:"Instant rules only",
+    toastCopied:"Clean version copied ✓ — just paste it",
+    toastModel:"Updated copy with local-model masking ✓",
+    toastBlocked:"Auto-copy blocked — tap the copy button",
+    toastCopyBlocked:"Copy blocked — select the result manually",
+    maskedSuffix:"masked",
+    footer:"Runs 100% on your device · Open Build @ Merry Shipmas",
+    sampleText:"Hi, I'm Jane Miller at 428 Maple Street, Springfield. Call me at +1 415-555-0132, SSN 123-45-6789, card 4111 1111 1111 1111, email jane@example.com, passport No. C12345678. Order 123456789012345678 is not an ID — leave it alone.",
+    kinds:{id:"ID number",bank:"Bank card",mobile:"Phone",landline:"Landline",
+      ssn:"SSN",usphone:"Phone",plate:"Plate",passport:"Passport",email:"Email",
+      secret:"Secret",person:"Name",address:"Address",date:"Date",
+      account:"Account",ip:"IP"},
+  },
+  zh:{
+    title:"PasteArk 粘贴方舟 — 复制任何文字，粘贴出去是干净的",
+    tagline:"复制任何文字，粘贴出去是干净的。",
+    sub:"隐私信息在本机遮掉，不上传。",
+    placeholder:"把文字粘贴到这里…",
+    sample:"填入示例",
+    copy:"复制干净版",
+    copied:"已复制 ✓",
+    copyHint:"已自动复制，直接去粘贴即可。",
+    masked:n=>"已脱敏 "+n+" 处",
+    noneReady:"未发现敏感信息，仍建议扫一眼。",
+    nonePending:"暂未发现，模型加载完会复查人名/地址。",
+    modelLoading:"本地模型加载中…",
+    modelReady:"本地模型就绪 ✓",
+    modelFailed:"仅即时规则",
+    toastCopied:"干净版已复制 ✓ 直接粘贴即可",
+    toastModel:"本地模型补遮后已更新复制 ✓",
+    toastBlocked:"自动复制被浏览器拦了，点复制按钮即可",
+    toastCopyBlocked:"复制被浏览器拦了，请手动选中结果复制",
+    maskedSuffix:"已脱敏",
+    footer:"全部在本机运行 · Open Build @ Merry Shipmas",
+    sampleText:"收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室，请把材料发我。订单号 123456789012345678 不是身份证，不该被误杀。",
+    kinds:{id:"身份证",bank:"银行卡",mobile:"手机号",landline:"座机",
+      ssn:"SSN",usphone:"电话",plate:"车牌",passport:"护照",email:"邮箱",
+      secret:"密钥",person:"人名",address:"地址",date:"日期",
+      account:"账号",ip:"IP"},
+  },
+};
+let lang="en";
+try{
+  const saved=localStorage.getItem("pasteark-lang");
+  if(saved==="en"||saved==="zh") lang=saved;
+}catch(e){}
+const t=()=>STR[lang];
+const $=id=>document.getElementById(id);
+
+/* ---- Instant regex rules (checksum-gated where possible) ---- */
 const W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], CK="10X98765432";
 const idOK=s=>{s=s.replace(/ /g,"").toUpperCase();if(s.length!==18)return false;
   const y=+s.slice(6,10),m=+s.slice(10,12),d=+s.slice(12,14);
@@ -128,27 +194,28 @@ const luhn=s=>{const ds=[...s].filter(c=>/\d/.test(c)).map(Number);
   if(ds.length<15||ds.length>19)return false;let t=0,a=false;
   for(let i=ds.length-1;i>=0;i--){let d=ds[i];if(a){d*=2;if(d>9)d-=9;}t+=d;a=!a;}
   return t%10===0;};
+// mask:null → rendered as "[<kind label> masked]" in the UI language.
 const RULES=[
- ["身份证",/(?<!\d)\d{6} ?\d{8} ?\d{3}[\dXx](?!\d)/g,idOK,
+ ["id",/(?<!\d)\d{6} ?\d{8} ?\d{3}[\dXx](?!\d)/g,idOK,
    t=>{const s=t.replace(/ /g,"");return s.slice(0,6)+"********"+s.slice(-4);}],
- ["银行卡",/(?<!\d)(?:(?:\d{4}[ -]){3}\d{4}(?:[ -]\d{3})?|\d{4}[ -]\d{6}[ -]\d{5}|3[47]\d{13}|\d{16,19})(?!\d)/g,luhn,
+ ["bank",/(?<!\d)(?:(?:\d{4}[ -]){3}\d{4}(?:[ -]\d{3})?|\d{4}[ -]\d{6}[ -]\d{5}|3[47]\d{13}|\d{16,19})(?!\d)/g,luhn,
    t=>{const s=t.replace(/\D/g,"");return s.slice(0,4)+" **** **** "+s.slice(-4);}],
- ["手机号",/(?<!\d)(?:\+?86[ .-]?)?1[3-9]\d(?:[ .-]?\d{4}){2}(?!\d)/g,null,
+ ["mobile",/(?<!\d)(?:\+?86[ .-]?)?1[3-9]\d(?:[ .-]?\d{4}){2}(?!\d)/g,null,
    t=>{const s=t.replace(/\D/g,"").slice(-11);return s.slice(0,3)+"****"+s.slice(-4);}],
- ["座机",/(?<!\d)(?:\(0\d{2,3}\)[ -]?|0\d{2,3}[- ])\d{7,8}(?!\d)/g,null,
+ ["landline",/(?<!\d)(?:\(0\d{2,3}\)[ -]?|0\d{2,3}[- ])\d{7,8}(?!\d)/g,null,
    t=>t.match(/\(?(0\d{2,3})\)?/)[1]+"-****"+t.replace(/\D/g,"").slice(-4)],
- ["SSN",/(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)/g,null,
+ ["ssn",/(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)/g,null,
    t=>"***-**-"+t.slice(-4)],
- ["US phone",/(?<!\d)(?:\+1[ .-]?[2-9]\d{9}|(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)[ .-]?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4})(?!\d)/g,null,
+ ["usphone",/(?<!\d)(?:\+1[ .-]?[2-9]\d{9}|(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)[ .-]?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4})(?!\d)/g,null,
    t=>"***-***-"+t.replace(/\D/g,"").slice(-4)],
- ["车牌",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])/g,null,
+ ["plate",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])/g,null,
    t=>t.slice(0,2)+"***"+t.slice(-2)],
- ["护照",/(?<![A-Za-z0-9])[EG]\d{8}(?!\d)/g,null,
+ ["passport",/(?<![A-Za-z0-9])[EG]\d{8}(?!\d)/g,null,
    t=>t.slice(0,1)+"****"+t.slice(-4)],
- ["邮箱",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,null,
+ ["email",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,null,
    t=>{const[l,d]=t.split("@");return (l.length>2?l.slice(0,2)+"***":"***")+"@"+d;}],
- ["密钥",/\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,null,
-   () => "[密钥 已脱敏]"],
+ ["secret",/\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,null,
+   null],
 ];
 function regexHits(text){
   // Full-width digits → half-width for detection (length-preserving,
@@ -157,12 +224,13 @@ function regexHits(text){
   const hits=[];
   for(const [kind,re,gate,mask] of RULES)
     for(const m of norm.matchAll(re))
-      if(!gate||gate(m[0])) hits.push({kind,start:m.index,end:m.index+m[0].length,masked:mask(m[0]),src:"regex"});
+      if(!gate||gate(m[0])) hits.push({kind,start:m.index,end:m.index+m[0].length,
+        masked:mask?mask(m[0]):null,src:"regex"});
   // Other passport formats only count with an explicit label next to them.
   const ctx=/(?:护照(?:号|号码)?|passport(?:\s*(?:no\.?|number|#))?)\s*[:：]?\s*([A-Za-z]{1,2}\d{6,9})(?![A-Za-z0-9])/gi;
   for(const m of norm.matchAll(ctx)){
     const start=m.index+m[0].length-m[1].length;
-    hits.push({kind:"护照",start,end:start+m[1].length,
+    hits.push({kind:"passport",start,end:start+m[1].length,
       masked:m[1].slice(0,1)+"****"+m[1].slice(-4),src:"regex"});
   }
   return hits;
@@ -176,49 +244,46 @@ function mergeHits(hits){
   return kept.sort((a,b)=>a.start-b.start);
 }
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=id=>document.getElementById(id);
+const maskedText=h=>h.masked??("["+t().kinds[h.kind]+" "+t().maskedSuffix+"]");
 let cleanText="", modelHits=[], modelReady=false, scanSeq=0;
 
 function render(){
-  const t=$("in").value;
-  if(!t.trim()){
-    $("out").textContent="脱敏结果会出现在这里，黄色处是被遮掉的内容";
-    $("out").classList.add("empty");
-    $("stats").textContent="等待输入";
+  const text=$("in").value;
+  if(!text.trim()){
+    $("resultCard").hidden=true;
     cleanText=""; return;
   }
-  const hits=mergeHits([...regexHits(t),...modelHits]);
+  $("resultCard").hidden=false;
+  const hits=mergeHits([...regexHits(text),...modelHits]);
   let html="",pos=0,clean="";
   for(const h of hits){
-    html+=esc(t.slice(pos,h.start))+"<mark>"+esc(h.masked)+"</mark>";
-    clean+=t.slice(pos,h.start)+h.masked;
+    html+=esc(text.slice(pos,h.start))+"<mark>"+esc(maskedText(h))+"</mark>";
+    clean+=text.slice(pos,h.start)+maskedText(h);
     pos=h.end;
   }
-  cleanText=clean+t.slice(pos);
-  $("out").innerHTML=html+esc(t.slice(pos));
-  $("out").classList.remove("empty");
+  cleanText=clean+text.slice(pos);
+  $("out").innerHTML=html+esc(text.slice(pos));
   if(hits.length){
-    const by={};hits.forEach(h=>by[h.kind]=(by[h.kind]||0)+1);
-    $("stats").innerHTML="<b>已脱敏 "+hits.length+" 处</b><span class=\"chips\">"
+    const by={};
+    hits.forEach(h=>{const label=t().kinds[h.kind];by[label]=(by[label]||0)+1;});
+    $("stats").innerHTML="<b>"+esc(t().masked(hits.length))+"</b><span class=\"chips\">"
       +Object.entries(by).map(([k,v])=>"<span class=\"chip\">"+esc(k)+" ×"+v+"</span>").join("")
       +"</span>";
   }else{
-    $("stats").textContent=modelReady
-      ? "未发现敏感信息，可直接粘贴（仍建议肉眼扫一遍）"
-      : "正则未发现敏感信息，模型加载完会自动复查人名/地址";
+    $("stats").textContent=modelReady?t().noneReady:t().nonePending;
   }
 }
 /* ---- Auto-copy: users expect the clean version on their clipboard ----
    Tester feedback: "kept thinking it auto copied". So actually do it —
    on paste, on sample, and 800ms after typing stops — and say so in a
-   toast. The copy buttons stay as a manual fallback. */
+   toast. The copy button stays as a manual fallback. */
 let lastCopied="", lastCopiedInput=null, typeTimer=null, toastTimer=null;
 function showToast(msg,ms=2500){
-  const t=$("toast");
-  t.textContent=msg;
-  t.classList.add("show");
+  const el=$("toast");
+  el.textContent=msg;
+  el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove("show"),ms);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),ms);
 }
 async function autoCopy(reason){
   if(!cleanText.trim()||cleanText===lastCopied) return;
@@ -226,13 +291,11 @@ async function autoCopy(reason){
   try{
     await navigator.clipboard.writeText(snapshot);
     lastCopied=snapshot; lastCopiedInput=inputSnapshot;
-    showToast(reason==="model"
-      ? "本地模型补遮后已更新复制 ✓ Updated copy with local-model masking"
-      : "干净版已复制 ✓ Clean version copied — 直接粘贴即可");
+    showToast(reason==="model"?t().toastModel:t().toastCopied);
   }catch(e){
     // No focus/permission (some browsers gate clipboard writes):
     // point at the always-visible copy button instead of failing silently.
-    showToast("自动复制被浏览器拦了，点「复制干净版」按钮即可 / Auto-copy blocked — tap the copy button",4000);
+    showToast(t().toastBlocked,4000);
   }
 }
 $("in").addEventListener("input",()=>{
@@ -242,8 +305,8 @@ $("in").addEventListener("input",()=>{
     typeTimer=setTimeout(()=>autoCopy("typing"),800);
 });
 function showResult(){
-  // The result used to sit below the fold; bring it into view so the
-  // user can eyeball the masking before pasting the copied text.
+  // Bring the result into view so the user can eyeball the masking
+  // before pasting the copied text.
   const card=$("resultCard");
   card.scrollIntoView({behavior:"smooth",block:"start"});
   card.classList.add("flash");
@@ -251,44 +314,51 @@ function showResult(){
 }
 $("in").addEventListener("paste",()=>setTimeout(()=>{ showResult(); autoCopy("paste"); },60));
 $("sample").addEventListener("click",()=>{
-  // Synthetic demo data only — same fixtures as tests, no real PII.
-  $("in").value="收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室，请把材料发我。订单号 123456789012345678 不是身份证，不该被误杀。Reach me at +1 415-555-0132, SSN 123-45-6789.";
+  // Synthetic demo data only — no real PII; follows the UI language.
+  $("in").value=t().sampleText;
   modelHits=[]; render(); scheduleModelScan(); showResult(); autoCopy("sample");
 });
 async function copyClean(){
-  if(!$("in").value.trim()){$("stats").textContent="先粘贴文字或点「填入示例」/ Paste text or try the sample first";return;}
+  if(!$("in").value.trim()) return;
   try{
     await navigator.clipboard.writeText(cleanText);
     lastCopied=cleanText; lastCopiedInput=$("in").value;
-    for(const id of ["copy","copy2"]) $(id).textContent="已复制 ✓ Copied";
-    setTimeout(()=>{for(const id of ["copy","copy2"]) $(id).textContent="复制干净版 Copy clean version";},1500);
-    showToast("干净版已复制 ✓ Clean version copied — 直接粘贴即可");
+    $("copy").textContent=t().copied;
+    setTimeout(()=>{$("copy").textContent=t().copy;},1500);
+    showToast(t().toastCopied);
   }catch(e){
-    $("stats").textContent="复制被浏览器拦了，请手动选中结果复制 / Copy blocked — select the result manually";
-    showToast("复制被浏览器拦了，请手动选中结果复制 / Copy blocked — select the result manually",4000);
+    showToast(t().toastCopyBlocked,4000);
   }
 }
 $("copy").addEventListener("click",copyClean);
-$("copy2").addEventListener("click",copyClean);
 
 /* ---- AstrLink Guard model layer (async, optional enhancement) ----
    QuantumNous/astrlink-guard int8 ONNX (~39MB, Apache-2.0), loaded from
    Hugging Face CDN, cached after first load. Regex results above never
    wait for it; if anything fails the page stays regex-only. */
 const MODEL_BASE="https://huggingface.co/QuantumNous/astrlink-guard/resolve/main/int8/";
-const LABELS={private_person:"人名",private_address:"地址",private_date:"日期",
-  account:"账号",common_secret:"密钥",email:"邮箱",phone:"电话",
-  payment_card:"银行卡",ip_address:"IP"};
+const LABELS={private_person:"person",private_address:"address",private_date:"date",
+  account:"account",common_secret:"secret",email:"email",phone:"usphone",
+  payment_card:"bank",ip_address:"ip"};
 const ID2LABEL=["O","B-email","I-email","B-phone","I-phone","B-account","I-account",
   "B-payment_card","I-payment_card","B-ip_address","I-ip_address","B-url","I-url",
   "B-common_secret","I-common_secret","B-private_address","I-private_address",
   "B-private_date","I-private_date","B-private_person","I-private_person"];
 let guard=null; // {ort, session, tok}
 let scanTimer=null;
+let modelState={state:"loading",pct:null};
 
-function setModelStatus(text,cls){
-  $("modelStatus").textContent=text;
-  $("modelPill").className="pill"+(cls?" "+cls:"");
+function paintModelPill(){
+  const s=modelState;
+  $("modelStatus").textContent=
+    s.state==="ready"?t().modelReady:
+    s.state==="failed"?t().modelFailed:
+    t().modelLoading+(s.pct!=null?" "+s.pct+"%":"");
+  $("modelPill").className="pill"+(s.state==="loading"?"":" "+s.state);
+}
+function setModelState(state,pct=null){
+  modelState={state,pct};
+  paintModelPill();
 }
 async function cachedFetch(url,onProgress){
   let cache=null;
@@ -363,7 +433,7 @@ async function guardScan(text){
         const score=cur.scores.reduce((a,b)=>a+b,0)/cur.scores.length;
         if(score>=0.8&&cur.end>cur.start&&LABELS[cur.label])
           spans.push({kind:LABELS[cur.label],start:cur.start,end:cur.end,
-                      masked:"["+LABELS[cur.label]+" 已脱敏]",src:"guard"});
+                      masked:null,src:"guard"});
       }
       cur=null;
     };
@@ -425,7 +495,7 @@ function scheduleModelScan(){
       cachedFetch(MODEL_BASE+"tokenizer_config.json").then(r=>r.json()),
       cachedFetch(MODEL_BASE+"model_int8.onnx").then(r=>r.arrayBuffer()),
       cachedFetch(MODEL_BASE+"model_int8.onnx_data",p=>{
-        setModelStatus("正则即时 · 模型加载中 "+Math.round(p*100)+"%");
+        setModelState("loading",Math.round(p*100));
       }).then(r=>r.arrayBuffer()),
     ]);
     const session=await ort.InferenceSession.create(new Uint8Array(modelBuf),{
@@ -434,14 +504,38 @@ function scheduleModelScan(){
     });
     guard={ort,session,tok:new tokMod.Tokenizer(tokJSON,tokCfg)};
     modelReady=true;
-    setModelStatus("正则 + 本地模型就绪 ✓","ready");
+    setModelState("ready");
     render();
     scheduleModelScan();
   }catch(e){
-    setModelStatus("正则即时 · 模型未加载","failed");
+    setModelState("failed");
   }
 })();
-render();
+
+/* ---- Language toggle ---- */
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.title=t().title;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    el.textContent=t()[el.dataset.i18n];
+  });
+  $("in").placeholder=t().placeholder;
+  $("langEn").classList.toggle("active",lang==="en");
+  $("langZh").classList.toggle("active",lang==="zh");
+  $("langEn").setAttribute("aria-pressed",lang==="en");
+  $("langZh").setAttribute("aria-pressed",lang==="zh");
+  paintModelPill();
+  render();
+}
+function setLang(next){
+  if(next===lang) return;
+  lang=next;
+  try{ localStorage.setItem("pasteark-lang",lang); }catch(e){}
+  applyLang();
+}
+$("langEn").addEventListener("click",()=>setLang("en"));
+$("langZh").addEventListener("click",()=>setLang("zh"));
+applyLang();
 </script>
 </body>
 </html>
