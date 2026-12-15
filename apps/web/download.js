@@ -11,7 +11,7 @@ const winZip=repo+"/actions/runs/49493540493/artifacts/16856636818";
 const expired=Date.now()>=Date.parse("2027-01-14T08:04:43Z");
 const keys=k=>"<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>"+k+"</kbd>";
 const sample=t("电话 13812345678","Phone 13812345678");
-const command='echo "'+sample+'" | python -m apps.cli --mode anon';
+const command='echo "'+sample+'" | python -m apps.cli --mode anon'+(en?" --lang en":"");
 const windows=[
   [t("解压并启动","Unzip and run"),t("解压整个 ZIP，双击 PasteArk.exe。看到任务栏托盘里的绿色小船就准备好了。","Extract the whole ZIP and open PasteArk.exe. Look for the green boat in the system tray.")],
   [t("脱敏复制","Copy privately"),keys("C")+"<br>"+t("先选中文字。复制的是脱敏结果，可以反复粘贴。","Select text first. The masked copy is ready to paste as often as you like.")],
@@ -20,14 +20,14 @@ const windows=[
 const cliSteps=[
   [t("准备环境","Get ready"),t('安装 <a href="https://www.python.org/downloads/">Python 3.12</a> 和 <a href="https://rustup.rs/">Rust</a>，按提示装好编译工具。','Install <a href="https://www.python.org/downloads/">Python 3.12</a> and <a href="https://rustup.rs/">Rust</a>, including the build tools when prompted.')],
   [t("首次安装","Set up once"),t("解压源码，在有 Cargo.toml 的目录打开终端，运行下方第一组命令。","Unzip the source. Open a terminal in the folder with Cargo.toml and run the first block below.")],
-  [t("试一条消息","Try a message"),t("运行第二条命令。看到「[电话1]」就成功了。","Run the second example. The number should become [电话1].")]
+  [t("试一条消息","Try a message"),t("运行第二条命令。看到「[电话1]」就成功了。","Run the second example. The number should become [Phone 1].")]
 ];
 let cli=false,masked=false;
 function example(){
   const plain=cli?"$ "+command:t("请联系张三确认时间。\n电话 13812345678","Please call Jane Smith.\nPhone 13812345678");
-  const answer=cli?t("电话 [电话1]","Phone [电话1]"):t("请联系[人物A]确认时间。\n电话 [电话1]","Please call [Person A].\nPhone [Phone 1]");
+  const answer=cli?t("电话 [电话1]","Phone [Phone 1]"):t("请联系[人物A]确认时间。\n电话 [电话1]","Please call [Person A].\nPhone [Phone 1]");
   $("example").innerHTML=masked?answer.replace(/\[[^\]]+\]/g,"<mark>$&</mark>"):plain;
-  $("try").innerHTML=masked?t("↺  再试一次","↺  Reset example"):cli?t("▶  查看输出","▶  Show output"):keys("C")+" "+t("试试脱敏","Try masking");
+  $("try").innerHTML=masked?t("↺  再试一次","↺  Reset example"):cli?t("▶  查看输出","▶  Show output"):t("点击预览脱敏效果","Click to preview masking");
 }
 $("try").onclick=()=>{masked=!masked;example()};
 function render(){
@@ -58,5 +58,14 @@ for(const code of ["cargo build --release --locked\npython -m pip install -r req
   };
   box.append(pre,btn);$("commands").append(box);
 }
-addEventListener("hashchange",()=>{render();if(location.hash.endsWith("-guide"))$("guide").scrollIntoView()});
-render();if(location.hash.endsWith("-guide"))$("guide").scrollIntoView();
+function navigate(){
+  if(location.hash.startsWith("#cli")!==cli)render();
+  if(location.hash.endsWith("-guide"))$("guide").scrollIntoView();
+}
+$("guideLink").onclick=e=>{
+  e.preventDefault();
+  if(location.hash!==e.currentTarget.hash)history.pushState(null,"",e.currentTarget.hash);
+  $("guide").scrollIntoView();
+};
+addEventListener("hashchange",navigate);
+render();navigate();

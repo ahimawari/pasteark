@@ -66,12 +66,12 @@ def detect_backend() -> tuple[GetFn, SetFn] | None:
     return None
 
 
-def clean_text(text, key=engine.DEFAULT):
-    result = engine.process(text,key,mode="partial",lang="zh")
+def clean_text(text, key=engine.DEFAULT,mode="partial",lang="zh"):
+    result = engine.process(text,key,mode=mode,lang=lang)
     return result["clean"],len(result["hits"])
 
 
-def clean_once(get: GetFn, set_: SetFn, key=engine.DEFAULT) -> int:
+def clean_once(get: GetFn, set_: SetFn, key=engine.DEFAULT,mode="partial",lang="zh") -> int:
     """Clean the current clipboard in place. Returns findings count,
     0 if nothing sensitive (clipboard untouched), -1 if unreadable."""
     text = get()
@@ -79,9 +79,9 @@ def clean_once(get: GetFn, set_: SetFn, key=engine.DEFAULT) -> int:
         return -1
     if not text:
         return 0
-    clean, n = clean_text(text,key)
-    if n and clean != text and get() == text:
-        set_(clean)
+    clean, n = clean_text(text,key,mode,lang)
+    if n and clean != text and (get() != text or not set_(clean)):
+        return -1
     return n
 
 
@@ -91,7 +91,8 @@ class ClipboardWatcher:
     ``on_clean`` -- the original text never leaves memory."""
 
     def __init__(self, get: GetFn, set_: SetFn, key=engine.DEFAULT,
-                 on_clean: Callable[[int], None] | None = None):
+                 on_clean: Callable[[int], None] | None = None, *, mode="partial",lang="zh"):
+        self._mode,self._lang=mode,lang
         self._get, self._set = get, set_
         self._key = key
         self._on_clean = on_clean or (lambda n: None)
@@ -107,7 +108,7 @@ class ClipboardWatcher:
         self._last_seen = text
         if not text:
             return 0
-        clean, n = clean_text(text, self._key)
+        clean, n = clean_text(text, self._key,self._mode,self._lang)
         if n and clean != text and self._get() == text:
             self._original = text
             if self._set(clean):

@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
     paths: ['.github/workflows/windows.yml']
 permissions:
   contents: read
@@ -11,10 +12,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           architecture: x64
@@ -30,9 +31,66 @@ jobs:
           Invoke-WebRequest "https://huggingface.co/QuantumNous/astrlink-guard/resolve/$revision/LICENSE" -OutFile "$dir/AstrLink-Guard-LICENSE.txt"
           $p = Start-Process "$dir/PasteArk.exe" -ArgumentList '--self-test' -PassThru
           if (!$p.WaitForExit(90000) -or $p.ExitCode -ne 0) { throw "Self-test failed $($p.ExitCode)" }
+      - name: Package the verified directory
+        shell: pwsh
+        run: |
+          Compress-Archive -Path apps/windows/dist/PasteArk -DestinationPath PasteArk-Windows-x64.zip
+          Expand-Archive PasteArk-Windows-x64.zip -DestinationPath unpacked
+          $p = Start-Process "unpacked/PasteArk/PasteArk.exe" -ArgumentList '--self-test' -PassThru
+          if (!$p.WaitForExit(90000) -or $p.ExitCode -ne 0) { throw "Archive self-test failed $($p.ExitCode)" }
+          $hash = (Get-FileHash PasteArk-Windows-x64.zip).Hash.ToLower()
+          "$hash  PasteArk-Windows-x64.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: PasteArk-Windows-x64
-          path: apps/windows/dist/PasteArk/
+          path: |
+            PasteArk-Windows-x64.zip
+            SHA256SUMS.txt
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30
+  release:
+    needs: build
+    if: >-
+      github.event_name == 'push' &&
+      (startsWith(github.ref, 'refs/tags/v') ||
+       (github.ref == 'refs/heads/main' && github.event.before == '2b0e94160d8c7060299df08f3b9fbeedd92e6fcc'))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PasteArk-Windows-x64
+      - name: Publish checked Windows archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          tag="$GITHUB_REF_NAME"
+          flags=()
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tag=v0.1.0-beta.1
+            flags+=(--target "$GITHUB_SHA")
+          else
+            flags+=(--verify-tag)
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-zA-Z.-]+)?$ ]]
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          cat > notes.md <<'NOTES'
+          ### Windows 10 / 11 x64 便携版
+
+          下载 **PasteArk-Windows-x64.zip**，完整解压后运行 **PasteArk.exe**。请保留同目录的 _internal 文件夹。内置 AstrLink Guard，无需安装 Python。
+
+          - Ctrl + Shift + C 读取选区，复制脱敏结果
+          - Ctrl + Shift + V 脱敏粘贴，保留原剪贴板
+          - 右键托盘图标可修改快捷键。普通 Ctrl + C / V 不变。
+
+          此包未做代码签名。部分输入框不支持选区读取或多行插入，操作取消时请核对剪贴板内容。识别可能有遗漏，发送前请复核。
+
+          [使用指南](https://ahimawari.github.io/pasteark/download.html#windows)
+          NOTES
+          gh release create "$tag" PasteArk-Windows-x64.zip SHA256SUMS.txt --title "PasteArk $tag · Windows x64" --notes-file notes.md "${flags[@]}"

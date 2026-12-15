@@ -2,7 +2,11 @@
 
 本版以 Windows 10/11 x64 为目标，Python 3.12、pywin32、comtypes 和 Tk。托盘启动，无主窗口。图标为绿色方舟；左键打开快捷键设置，右键进入设置或退出。设置按打开窗口时的系统浅色或深色偏好绘制。模型选择保存在同目录的 model.txt，两个键位保存到 %LOCALAPPDATA%\PasteArk\keys.json。没有自启、剪贴板监听、文本上传和历史记录功能。
 
-## 构建与运行
+## 使用便携包
+
+完整解压 ZIP，保留 _internal 文件夹，双击 PasteArk.exe。在任务栏通知区域找到绿色小船。右键可设置快捷键或退出。操作被取消后请先查看剪贴板，避免粘贴上一次的内容。预览包未签名。
+
+## 从源码构建
 
 下载整个仓库，在 apps/windows 目录打开命令提示符。安装 Rust stable x64 MSVC 和 Visual Studio C++ 构建工具（含 Windows SDK）。需要 Python 3.12 x64（含 py 启动器和 Tcl/Tk）。首次构建需联网从 crates.io 和 PyPI 下载依赖。运行以下命令。
 

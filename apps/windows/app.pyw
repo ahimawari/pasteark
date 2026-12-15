@@ -200,6 +200,8 @@ if __name__=='__main__':
             sys.exit(2)
         if engine.invoke(op="restore",text=result["clean"],aliases=result["aliases"])["text"]!=sample:
             sys.exit(3)
+        if actions.redact("电话 138\u00a01234\u00a05678") != "电话 [电话1]":
+            sys.exit(4)
         tray=Tray()
         gui.DestroyWindow(tray.hwnd)
         sys.exit(0)

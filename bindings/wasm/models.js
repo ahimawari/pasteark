@@ -109,16 +109,18 @@ function alignTokens(text,tokens){
     let surface=tok.replace(/▁/g," ").replace(/^##/,"");
     if(surface.startsWith(" ")) surface=surface.slice(1);
     if(!surface){ out.push({start:pos,end:pos,ok:true}); continue; }
-    if(surface==="[UNK]"){
+    while(pos<text.length && /\s/u.test(text[pos])) pos++;
+    if(surface==="[UNK]"||surface==="<unk>"){
       const end=Math.min(pos+(text.codePointAt(pos)>65535?2:1),text.length);
       out.push({start:pos,end,ok:end>pos}); pos=end; continue;
     }
     let found=null;
-    for(const len of [surface.length,surface.length+1,surface.length-1]){
+    const target=norm(surface);
+    for(const len of new Set([surface.length,surface.length+1,surface.length-1,target.length,surface.length-2,surface.length+2,1])){
       if(len<1) continue;
       for(let i=pos;i<text.length&&i<pos+9;i++){
         if(i+len>text.length) continue;
-        if(norm(text.slice(i,i+len))===norm(surface)){ found=[i,i+len]; break; }
+        if(norm(text.slice(i,i+len))===target){ found=[i,i+len]; break; }
       }
       if(found) break;
     }

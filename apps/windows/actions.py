@@ -36,7 +36,7 @@ def redact(source):
 def prepare(source):
     result = redact(source)
     if result == source:
-        raise ValueError('未识别到敏感项，已停止。请核对原文。')
+        raise ValueError('未识别到敏感项，本次操作已取消。剪贴板仍是之前的内容。')
     return result
 
 def deliver(copy, source, current, write, insert):

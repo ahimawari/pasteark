@@ -31,7 +31,7 @@ const STR={
     copy:"Copy masked result",
     copyDetecting:"Detecting… don't copy yet",
     copied:"Copied ✓",
-    copyConfirmText:"Detection is not finished — names and addresses may not be masked yet. Copy anyway?",
+    copyConfirmText:"Rules only. Names and addresses may remain visible. Copy anyway?",
     copyConfirmYes:"Copy anyway", copyConfirmNo:"Cancel",
     masked:n=>n+" masked",
     noneReady:"No known sensitive info detected — please review before sharing.",
@@ -82,7 +82,7 @@ const STR={
     modelInfoCap2:"Also helps with accounts, secrets and IPs in context",
     modelInfoCap3:"Works together with the instant rules (phones, ID numbers, codes, tokens…)",
     modelInfoData:"Data flow: your text never leaves this device. On first load the page downloads the runtime from jsdelivr and the model files from Hugging Face; those servers see your IP address and browser, not your text.",
-    modelInfoOffline:"After the first load the model is cached in the browser, so later visits can work offline. If the model cannot load, PasteArk falls back to rules only and says so.",
+    modelInfoOffline:"The browser may cache model files. Reopening the app can still require internet access. If the model cannot load, PasteArk falls back to rules only and says so.",
     footer:"Text stays on your device · Model downloads on first load · Open Build @ Merry Shipmas",
     sampleText:"Hi, I'm Jane Miller at 428 Maple Street, Springfield. Call me at +1 415-555-0132, SSN 123-45-6789, card 4111 1111 1111 1111, email jane@example.com, passport No. C12345678. Your verification code is 483926. Order 123456789012345678 is not an ID — leave it alone.",
   },
@@ -99,7 +99,7 @@ const STR={
     copy:"复制脱敏结果",
     copyDetecting:"检测中…暂勿复制",
     copied:"已复制 ✓",
-    copyConfirmText:"检测未完成，人名/地址可能还没遮住。仍要复制？",
+    copyConfirmText:"仅完成规则检测，姓名和地址可能仍可见。仍要复制？",
     copyConfirmYes:"仍要复制", copyConfirmNo:"取消",
     masked:n=>"已脱敏 "+n+" 处",
     noneReady:"未检测到已知敏感信息，请检查后分享。",
@@ -150,7 +150,7 @@ const STR={
     modelInfoCap2:"辅助识别上下文里的账号、密钥、IP",
     modelInfoCap3:"与即时规则配合（手机号、身份证、验证码、令牌等）",
     modelInfoData:"数据流向：你的文字不离开这台设备。首次加载时页面会从 jsdelivr 下载运行时、从 Hugging Face 下载模型文件；这些服务器能看到你的 IP 和浏览器信息，看不到你的文字。",
-    modelInfoOffline:"首次加载后模型会缓存在浏览器里，之后可以离线使用。模型加载失败时，PasteArk 会退回仅规则模式并明确提示。",
+    modelInfoOffline:"浏览器会尝试缓存模型。重新打开网页时可能仍需联网。模型加载失败时，PasteArk 会退回仅规则模式并明确提示。",
     footer:"文字不离开设备 · 模型首次加载需联网下载 · Open Build @ Merry Shipmas",
     sampleText:"收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室。您的验证码为 483926，取件码：8-5-1234。订单号 123456789012345678 不是身份证，不该被误杀。",
   },
@@ -216,6 +216,7 @@ function showToast(msg,ms=2600){
 function paintStatus(){
   const box=$("taskStatus");
   box.dataset.state=task.state;
+  if(task.state!=="detecting"||modelPhase==="ready")$("skipModel").hidden=true;
   let icon="",text="",sub="";
   if(task.state==="detecting"){
     icon="loader"; text=t().statusDetecting;
@@ -233,7 +234,7 @@ function paintStatus(){
     }
   }else if(task.state==="partial"){
     icon="alert"; text=t().statusPartial;
-    sub=task.scanFailed?t().statusPartialScanSub:t().statusPartialSub;
+    sub=task.skipped?say("本次已跳过模型。可稍后重新检测。","Skipped model for this draft. Recheck when ready."):task.scanFailed?t().statusPartialScanSub:t().statusPartialSub;
     if(previewUpdated) sub+=" "+t().statusPreviewUpdated;
   }else if(task.state==="failed"){
     icon="x-circle"; text=t().statusFailed; sub=t().statusFailedSub;
@@ -259,7 +260,7 @@ function render(){
   try{
     result=redactText(text,{lang,mode:maskMode,modelHits:task.modelHits,
       customWords:settings.customWords,ignoreList:settings.ignoreList,
-      disabledKinds:settings.disabledKinds,manual:manualState,
+      disabledKinds:settings.disabledKinds.filter(k=>!["manual","custom"].includes(k)),manual:manualState,
       customReplacement:settings.customReplacement||null});
   }catch(e){
     task.state="failed";
@@ -300,15 +301,29 @@ function resetManual(){
   $("spanPopover").hidden=true;
 }
 
+let skipTimer;
+$("skipModel").onclick=()=>{
+  if(task.state!=="detecting"||modelPhase==="ready")return;
+  task={...task,id:++taskSeq,state:"partial",modelHits:[],skipped:true};
+  render();
+};
 function startTask(opts={}){
   const input=$("in").value;
-  if(task.input!==input){resetDraft();pane="edit";}
+  if(task.input!==input){resetDraft();pane="edit";disarm();}
   clearTimeout(scanTimer);
   $("copyConfirm").hidden=true;
   if(!opts.preserveManual) resetManual();
+  clearTimeout(skipTimer);
+  $("skipModel").hidden=true;
   task={id:++taskSeq,input,startedAt:Date.now(),
     state:!input.trim()?"idle":(modelPhase==="failed"?"partial":"detecting"),
     modelHits:[],copied:false,scanFailed:false};
+  if(task.state==="detecting"&&modelPhase!=="ready"){
+    const original=task;
+    skipTimer=setTimeout(()=>{
+      if(task===original&&task.state==="detecting"&&modelPhase!=="ready")$("skipModel").hidden=false;
+    },3000);
+  }
   previewUpdated=false;
   render();
   if(task.state==="detecting"&&modelPhase==="ready") scheduleScan(task);
@@ -433,6 +448,7 @@ function undo(){
   if(!undoStack.length) return;
   redoStack.push(snapshotManual());
   manualState=JSON.parse(undoStack.pop());
+  $("out").querySelector("mark.active")?.classList.remove("active");
   $("spanPopover").hidden=true; popHit=null;
   manualChanged();
 }
@@ -440,12 +456,14 @@ function redo(){
   if(!redoStack.length) return;
   undoStack.push(snapshotManual());
   manualState=JSON.parse(redoStack.pop());
+  $("out").querySelector("mark.active")?.classList.remove("active");
   $("spanPopover").hidden=true; popHit=null;
   manualChanged();
 }
 $("undoBtn").addEventListener("click",undo);
 $("redoBtn").addEventListener("click",redo);
 document.addEventListener("keydown",e=>{
+  if(document.querySelector("dialog[open]"))return;
   const tag=(e.target.tagName||"").toLowerCase();
   if(tag==="textarea"||tag==="input"||tag==="select"||e.target.isContentEditable) return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){
@@ -462,6 +480,7 @@ function openPopover(hit){
   kindSel.innerHTML=KIND_ORDER.map(k=>
     '<option value="'+k+'"'+(k===hit.kind?" selected":"")+">"+esc(kindLabel(k,lang))+"</option>").join("");
   $("popMode").value=hit.modeOverride||"";
+  $("out").querySelectorAll("mark").forEach(m=>m.classList.toggle("active",+m.dataset.idx===popIdx));
   $("spanPopover").hidden=false;
   $("spanPopover").scrollIntoView({block:"nearest",
     behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
@@ -481,6 +500,7 @@ $("out").addEventListener("keydown",e=>{
   if(hit) openPopover(hit);
 });
 $("popClose").addEventListener("click",()=>{
+  $("out").querySelector("mark.active")?.classList.remove("active");
   $("spanPopover").hidden=true; popHit=null;
   const mark=$("out").querySelector('mark[data-idx="'+popIdx+'"]');
   if(mark) mark.focus();
@@ -494,6 +514,7 @@ $("popUnmask").addEventListener("click",()=>{
     manualState.unmasked.push(popKeyOf(popHit));
     manualState.unmaskedSpans.push({start:popHit.start,end:popHit.end});
   }
+  $("out").querySelector("mark.active")?.classList.remove("active");
   $("spanPopover").hidden=true; popHit=null;
   manualChanged();
 });
@@ -529,7 +550,7 @@ $("maskSelectionBtn").addEventListener("click",()=>{
 
 /* ---- settings panel ---- */
 function buildCategoryToggles(){
-  $("categoryToggles").innerHTML=KIND_ORDER.map(k=>
+  $("categoryToggles").innerHTML=KIND_ORDER.filter(k=>!["manual","custom"].includes(k)).map(k=>
     '<label><input type="checkbox" data-kind="'+k+'"'
     +(settings.disabledKinds.includes(k)?"":" checked")+"> "+esc(kindLabel(k,lang))+"</label>").join("");
   $("categoryToggles").querySelectorAll("input[data-kind]").forEach(cb=>{
@@ -576,9 +597,13 @@ $("restoreDefaults").addEventListener("click",()=>{
 });
 $("settingsBtn").addEventListener("click",()=>{
   const panel=$("settingsPanel");
-  panel.hidden=!panel.hidden;
-  $("settingsBtn").setAttribute("aria-expanded",String(!panel.hidden));
-  if(!panel.hidden) panel.scrollIntoView({block:"nearest"});
+  panel.showModal();
+  $("settingsBtn").setAttribute("aria-expanded","true");
+});
+$("closeSettings").onclick=()=>$("settingsPanel").close();
+$("settingsPanel").addEventListener("close",()=>{
+  $("settingsBtn").setAttribute("aria-expanded","false");
+  $("settingsBtn").focus();
 });
 
 // The larger Q4 graph currently exceeds the tested WASM memory budget.
@@ -599,6 +624,7 @@ function paintModelPill(){
 }
 function setModelPhase(phase,pct=null){
   modelPhase=phase; modelPct=pct;
+  if(phase==="ready")$("skipModel").hidden=true;
   paintModelPill();
 }
 async function guardScan(text){return scanLocal(core,guard,text)}
@@ -763,7 +789,7 @@ const KIND_GROUP={
   date:"identity",manual:"identity",custom:"identity",
   mobile:"contact",landline:"contact",usphone:"contact",intlphone:"contact",
   email:"contact",wechat:"contact",qq:"contact",account:"contact",
-  bank:"financial",
+  bank:"financial",order:"financial",
   secret:"secret",password:"secret",cookie:"secret",conn:"secret",
   urlparam:"secret",otp:"secret",pickup:"secret",
   address:"location",plate:"location",ip:"location",mac:"location",
@@ -904,13 +930,13 @@ $("stats").addEventListener("click",e=>{
 $("highlightBtn").addEventListener("click",()=>{
   const plain=document.body.classList.toggle("plain");
   $("highlightBtn").setAttribute("aria-pressed",String(!plain));
-  $("highlightIconUse").setAttribute("href",plain?"#i-eye-off":"#i-eye");
+  $("highlightIconUse").setAttribute("href","#i-marker");
 });
 $("exportBtn").addEventListener("click",()=>{
-  if(task.state!=="complete"){
-    showToast(t().exportWait,3600); return;
-  }
-  render(); /* export exactly what the preview shows */
+  if(pane!=="result"||!["complete","partial"].includes(task.state)) return;
+  if(task.state==="partial"&&!confirm(say("仅完成规则检测，姓名和地址可能仍可见。仍要导出吗？","Only rules ran. Names and addresses may be visible. Export anyway?")))return;
+  render();
+  if(!["complete","partial"].includes(task.state)||!cleanText)return;
   const blob=new Blob([cleanText],{type:"text/plain;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
@@ -936,6 +962,8 @@ function switchPane(next,focus=false){
   pane=next;
   const edit=pane==="edit", result=pane==="result", reply=pane==="reply";
   $("inputCard").hidden=!edit;
+  if(edit)$("inputCard").querySelector(".input-foot").prepend(samples);
+  if(result&&Object.values(t().samples).includes(task.input))$("taskStatus").before(samples);
   $("resultCard").hidden=!result;
   $("replyCard").hidden=!reply;
   $("toolbar").hidden=reply;
@@ -956,6 +984,10 @@ function switchPane(next,focus=false){
     ?say("使用上次复制的代号表。还原后含真实信息，请勿转发。","Using aliases from your last copy. Keep restored details private.")
     :say("使用当前结果的代号表。还原后含真实信息，请勿转发。","Using current aliases. Keep restored details private.");
   $("clearReply").textContent=say("清空回复","Clear reply");
+  $("skipModel").textContent=say("本次仅用规则检查","Use rules only this time");
+  $("sampleReply").textContent=say("试用模拟回复","Try a sample reply");
+  $("sampleReply").hidden=revealed||!!$("reply").value||!aliasTable.size;
+  $("clearBtn2").hidden=task.state==="idle";
   $("finishReply").textContent=say("结束并清空","End and clear");
   $("replyAction").textContent=revealed?say("编辑回复","Edit reply"):say("还原","Restore");
   $("copyReply").textContent=say("复制还原内容","Copy restored text");
@@ -987,7 +1019,7 @@ $("editSource").onclick=()=>switchPane("edit",true);
 $("openReply").onclick=()=>switchPane("reply",true);
 $("backResult").onclick=()=>switchPane("result",true);
 $("replyAction").onclick=reveal;
-$("reply").oninput=()=>{ $("replyNote").textContent=""; $("replyAction").disabled=!$("reply").value.trim(); };
+$("reply").oninput=()=>{ $("sampleReply").hidden=!!$("reply").value; $("replyNote").textContent=""; $("replyAction").disabled=!$("reply").value.trim(); };
 $("reply").onpaste=e=>{
   const value=e.clipboardData?.getData("text/plain");
   if(!value) return;
@@ -999,7 +1031,18 @@ $("reply").onpaste=e=>{
   reveal();
 };
 $("clearReply").onclick=()=>{wipeReply();switchPane("reply",true);};
-$("finishReply").onclick=clearAll;
+$("finishReply").onclick=()=>{
+  if(confirm(say("结束后将清空原文、回复和代号表，无法再还原。确定结束吗？","Clear the original, reply and aliases? You cannot restore later replies.")))clearAll();
+};
+$("sampleReply").onclick=()=>{
+  if($("reply").value||!aliasTable.size)return;
+  const names=[...aliasTable].filter(([,value])=>typeof value==="string").slice(0,3)
+    .map(([key])=>"["+key+"]");
+  if(!names.length)return;
+  $("reply").value=say("已整理好以下信息，请核对："+names.join("、")+"。","Please check these details: "+names.join(", ")+".");
+  $("reply").dispatchEvent(new Event("input"));
+  $("replyAction").focus();
+};
 $("copyReply").onclick=async()=>{
   if(!revealed||pane!=="reply") return;
   try{await writeClipboard($("reply").value);showToast(t().toastCopied);}
@@ -1007,17 +1050,25 @@ $("copyReply").onclick=async()=>{
 };
 $("inputCard").querySelector(".input-foot").before($("maskSelectionBtn"));
 $("out").tabIndex=-1;
+const samples=document.querySelector(".samples"), versions=document.querySelector(".versions");
+const navHome=versions.parentNode;
+if(window.ResizeObserver)new ResizeObserver(()=>{
+  document.documentElement.style.setProperty("--toolbar-height",$("toolbar").offsetHeight+"px");
+}).observe($("toolbar"));
 function syncUI(){
   const working=task.state!=="idle";
   $("copyConfirm").hidden=true;
   document.body.dataset.ui=working?"working":"empty";
   $("hero").setAttribute("aria-hidden",String(working));
+  if(working)$("hero").after(versions);else navHome.append(versions);
+  if(working&&Object.values(t().samples).includes(task.input))$("taskStatus").before(samples);
+  else $("inputCard").querySelector(".input-foot").prepend(samples);
   $("charCount").textContent=working?t().charCount($("in").value.length):"";
   const nextTable=saved||new Map(currentTable);
   if(JSON.stringify([...aliasTable])!==JSON.stringify([...nextTable])) wipeReply();
   aliasTable=nextTable;
   if(pane==="reply"&&!aliasTable.size) pane="result";
-  $("exportBtn").disabled=!working||task.state!=="complete";
+  $("exportBtn").disabled=!working||!["complete","partial"].includes(task.state);
   $("copy").disabled=!["complete","partial"].includes(task.state);
   switchPane(working?pane:"edit");
 }
@@ -1025,8 +1076,10 @@ function syncUI(){
 
 /* ---- keyboard: copy, mode switch, popover Esc ---- */
 document.addEventListener("keydown",e=>{
+  if(document.querySelector("dialog[open]"))return;
   if(e.key==="Escape"&&!$("spanPopover").hidden){
-    $("spanPopover").hidden=true; popHit=null;
+    $("out").querySelector("mark.active")?.classList.remove("active");
+  $("spanPopover").hidden=true; popHit=null;
     const mark=$("out").querySelector('mark[data-idx="'+popIdx+'"]');
     if(mark) mark.focus();
     return;

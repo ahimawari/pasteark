@@ -19,6 +19,7 @@ fn partial(kind: &str, v: &str, fallback: String) -> String {
     let d = digits(v);
     let end = last(&d, 4);
     match kind {
+        "order" if d.len() >= 9 => format!("{}****{end}", take(&d, 3)),
         "mobile" if d.len() >= 11 => format!("{}****{end}", take(&last(&d, 11), 3)),
         "usphone" => format!("***-***-{end}"),
         "landline" => format!("{}-****{end}", take(&d, if d.len() >= 12 { 4 } else { 3 })),

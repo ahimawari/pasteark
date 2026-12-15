@@ -19,7 +19,8 @@ from pasteark import engine
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pasteark", description="Local clipboard redaction")
     p.add_argument("text", nargs="*", help="text to redact (default: read stdin)")
-    p.add_argument("--mode", choices=("partial","anon","full"),default="partial",help="mask mode for stdin or positional text")
+    p.add_argument("--lang",choices=("zh","en"),default="zh")
+    p.add_argument("--mode", choices=("partial","anon","full"),default="partial",help="mask mode")
     p.add_argument("--report", action="store_true", help="also print a JSON findings report to stderr")
     choices = list(engine.catalog())
     p.add_argument("--model", choices=choices, default=engine.DEFAULT)
@@ -49,8 +50,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     key = None if args.no_guard else args.model
     if args.clipboard_once or args.watch:
-        if args.mode != "partial":
-            p.error("--mode only applies to stdin or positional text")
         from .clipboard import ClipboardWatcher, clean_once, detect_backend
         backend = detect_backend()
         if backend is None:
@@ -59,16 +58,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         get, set_ = backend
         if args.clipboard_once:
-            n = clean_once(get, set_, key=key)
+            n = clean_once(get, set_, key=key,mode=args.mode,lang=args.lang)
             if n < 0:
-                print("PasteArk: clipboard unreadable", file=sys.stderr)
+                print("PasteArk: clipboard unavailable or changed. Operation cancelled.", file=sys.stderr)
                 return 2
             print(f"PasteArk: {n} 处已脱敏，粘贴即干净版" if n
                   else "PasteArk: 未发现敏感信息，剪贴板未改动",
                   file=sys.stderr)
             return 0
         watcher = ClipboardWatcher(
-            get, set_, key=key,
+            get, set_, key=key,mode=args.mode,lang=args.lang,
             on_clean=lambda n: print(f"PasteArk: {n} 处已脱敏，Ctrl+V 即干净版",
                                      file=sys.stderr))
         print("PasteArk watching clipboard (Ctrl+C to stop). "
@@ -80,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     text = " ".join(args.text) if args.text else sys.stdin.read()
-    result = engine.process(text,key,mode=args.mode,lang="zh")
+    result = engine.process(text,key,mode=args.mode,lang=args.lang)
     clean = result["clean"]
     sys.stdout.write(clean if clean.endswith("\n") or not args.text else clean + "\n")
     if args.report:
