@@ -60,7 +60,17 @@
   #out{background:var(--bg);border:1px solid var(--line);border-radius:12px;
     padding:14px;min-height:64px;white-space:pre-wrap;word-break:break-word;font-size:16px}
   #out.empty{color:var(--muted)}
+  #resultCard{scroll-margin-top:16px;transition:box-shadow .3s,border-color .3s}
+  #resultCard.flash{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+  .copy-hint{color:var(--muted);font-size:13.5px;margin:10px 2px 0}
+  #copy2{width:100%;margin-top:12px;padding:14px 20px;font-size:16.5px}
   mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 20px;
+    font-size:15px;font-weight:600;box-shadow:var(--shadow);opacity:0;
+    pointer-events:none;transition:opacity .25s,transform .25s;z-index:10;
+    max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
   .note{color:var(--muted);font-size:13.5px;margin:18px 2px 0}
   footer{color:var(--muted);font-size:13px;margin-top:26px;text-align:center}
   @media (max-width:560px){
@@ -93,10 +103,12 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="resultCard">
     <div class="card-head"><span class="card-title">② 脱敏结果 <span lang="en">Clean version</span></span></div>
     <p id="stats">等待输入</p>
     <div id="out" class="empty">脱敏结果会出现在这里，黄色处是被遮掉的内容</div>
+    <button id="copy2" class="primary" type="button">复制干净版 Copy clean version</button>
+    <p class="copy-hint">粘贴后干净版会自动复制到剪贴板，直接去目标处粘贴即可；想再复制一次就点上面的按钮。 <span lang="en">The clean version is auto-copied to your clipboard — just paste it where you need it.</span></p>
   </section>
 
   <p class="note">快准狠：中文规则即时通道（身份证校验位 / 银行卡 Luhn 双重把关，不误杀订单号）；
@@ -104,6 +116,7 @@
     脱敏后请肉眼扫一遍再发——这是辅助工具，不是合规背书。</p>
   <footer>PasteArk · Open Build @ Merry Shipmas · 规则 + 本地模型，全部在你的设备上运行</footer>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], CK="10X98765432";
@@ -195,20 +208,68 @@ function render(){
       : "正则未发现敏感信息，模型加载完会自动复查人名/地址";
   }
 }
-$("in").addEventListener("input",()=>{ modelHits=[]; render(); scheduleModelScan(); });
+/* ---- Auto-copy: users expect the clean version on their clipboard ----
+   Tester feedback: "kept thinking it auto copied". So actually do it —
+   on paste, on sample, and 800ms after typing stops — and say so in a
+   toast. The copy buttons stay as a manual fallback. */
+let lastCopied="", lastCopiedInput=null, typeTimer=null, toastTimer=null;
+function showToast(msg,ms=2500){
+  const t=$("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),ms);
+}
+async function autoCopy(reason){
+  if(!cleanText.trim()||cleanText===lastCopied) return;
+  const snapshot=cleanText, inputSnapshot=$("in").value;
+  try{
+    await navigator.clipboard.writeText(snapshot);
+    lastCopied=snapshot; lastCopiedInput=inputSnapshot;
+    showToast(reason==="model"
+      ? "本地模型补遮后已更新复制 ✓ Updated copy with local-model masking"
+      : "干净版已复制 ✓ Clean version copied — 直接粘贴即可");
+  }catch(e){
+    // No focus/permission (some browsers gate clipboard writes):
+    // point at the always-visible copy button instead of failing silently.
+    showToast("自动复制被浏览器拦了，点「复制干净版」按钮即可 / Auto-copy blocked — tap the copy button",4000);
+  }
+}
+$("in").addEventListener("input",()=>{
+  modelHits=[]; render(); scheduleModelScan();
+  clearTimeout(typeTimer);
+  if($("in").value.trim())
+    typeTimer=setTimeout(()=>autoCopy("typing"),800);
+});
+function showResult(){
+  // The result used to sit below the fold; bring it into view so the
+  // user can eyeball the masking before pasting the copied text.
+  const card=$("resultCard");
+  card.scrollIntoView({behavior:"smooth",block:"start"});
+  card.classList.add("flash");
+  setTimeout(()=>card.classList.remove("flash"),1600);
+}
+$("in").addEventListener("paste",()=>setTimeout(()=>{ showResult(); autoCopy("paste"); },60));
 $("sample").addEventListener("click",()=>{
   // Synthetic demo data only — same fixtures as tests, no real PII.
   $("in").value="收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室，请把材料发我。订单号 123456789012345678 不是身份证，不该被误杀。Reach me at +1 415-555-0132, SSN 123-45-6789.";
-  modelHits=[]; render(); scheduleModelScan();
+  modelHits=[]; render(); scheduleModelScan(); showResult(); autoCopy("sample");
 });
-$("copy").addEventListener("click",async()=>{
+async function copyClean(){
   if(!$("in").value.trim()){$("stats").textContent="先粘贴文字或点「填入示例」/ Paste text or try the sample first";return;}
   try{
     await navigator.clipboard.writeText(cleanText);
-    $("copy").textContent="已复制 ✓ Copied";
-    setTimeout(()=>$("copy").textContent="复制干净版 Copy clean version",1500);
-  }catch(e){$("stats").textContent="复制被浏览器拦了，请手动选中下方结果复制 / Copy blocked — select the result manually";}
-});
+    lastCopied=cleanText; lastCopiedInput=$("in").value;
+    for(const id of ["copy","copy2"]) $(id).textContent="已复制 ✓ Copied";
+    setTimeout(()=>{for(const id of ["copy","copy2"]) $(id).textContent="复制干净版 Copy clean version";},1500);
+    showToast("干净版已复制 ✓ Clean version copied — 直接粘贴即可");
+  }catch(e){
+    $("stats").textContent="复制被浏览器拦了，请手动选中结果复制 / Copy blocked — select the result manually";
+    showToast("复制被浏览器拦了，请手动选中结果复制 / Copy blocked — select the result manually",4000);
+  }
+}
+$("copy").addEventListener("click",copyClean);
+$("copy2").addEventListener("click",copyClean);
 
 /* ---- AstrLink Guard model layer (async, optional enhancement) ----
    QuantumNous/astrlink-guard int8 ONNX (~39MB, Apache-2.0), loaded from
@@ -341,8 +402,12 @@ function scheduleModelScan(){
     try{
       const hits=await guardScan(text);
       if(seq!==scanSeq||$("in").value!==text) return; // stale
+      const before=cleanText;
       modelHits=hits;
       render();
+      // Model masked more after we already auto-copied this exact input:
+      // refresh the clipboard so what the user pastes is the best version.
+      if(cleanText!==before&&lastCopiedInput===text) autoCopy("model");
     }catch(e){ /* model hiccup: regex result already shown */ }
   },250);
 }
