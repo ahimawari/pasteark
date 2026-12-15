@@ -7,8 +7,8 @@ if(en){
   document.querySelectorAll("[data-en]").forEach(el=>el.textContent=el.dataset.en);
 }
 const repo="https://github.com/ahimawari/pasteark";
-const winZip=repo+"/actions/runs/49493540493/artifacts/16856636818";
-const expired=Date.now()>=Date.parse("2027-01-14T08:04:43Z");
+const version="v0.1.0-beta.1";
+const winZip=repo+"/releases/download/"+version+"/PasteArk-Windows-x64.zip";
 const keys=k=>"<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>"+k+"</kbd>";
 const sample=t("电话 13812345678","Phone 13812345678");
 const command='echo "'+sample+'" | python -m apps.cli --mode anon'+(en?" --lang en":"");
@@ -40,9 +40,9 @@ function render(){
   $("platform").textContent=cli?t("命令行工具  /  CLI","COMMAND LINE  /  CLI"):t("WINDOWS 10 / 11  ·  64 位预览版","WINDOWS 10 / 11  ·  X64 PREVIEW");
   $("headline").textContent=cli?t("发日志前，\n先把隐私藏好。","Clean your logs\nbefore sharing."):t("复制粘贴，\n顺手隐去隐私。","Copy and paste\nwith privacy.");
   $("lead").textContent=cli?t("一条命令处理文本，也能接入脚本。姓名、电话和密钥都在本机识别。","Mask text in your terminal or in a script. Names, phone numbers and keys are detected locally."):t("平时照常复制粘贴。要发给 AI 或同事时，多按一个 Shift，就能把姓名、电话换成代号。","Copy and paste as usual. Hold Shift when sharing with AI or coworkers to replace names and numbers with aliases.");
-  $("download").href=cli?repo+"/archive/refs/heads/main.zip":expired?repo+"/actions/workflows/windows.yml":winZip;
-  $("download").querySelector("span").textContent=cli?t("下载源码 ZIP","Get source ZIP"):expired?t("查看最新构建","View builds"):t("下载 Windows 版","Get Windows app");
-  $("note").textContent=cli?t("需要 Python 和 Rust · 首次运行需联网安装","Requires Python and Rust · Internet needed for setup"):expired?t("此预览包已过期，请查看最新构建。","Preview expired. Check the latest builds."):t("82 MB · 免安装 · 下载需登录 GitHub","82 MB ZIP · Portable · GitHub sign-in required");
+  $("download").href=cli?repo+"/archive/refs/heads/main.zip":winZip;
+  $("download").querySelector("span").textContent=cli?t("下载源码 ZIP","Get source ZIP"):t("下载 Windows 版","Get Windows app");
+  $("note").textContent=cli?t("需要 Python 和 Rust · 首次运行需联网安装","Requires Python and Rust · Internet needed for setup"):version+t(" · 免安装 · 预览版未签名"," · Portable · Unsigned preview");
   $("steps").innerHTML=(cli?cliSteps:windows).map(([heading,body],i)=>'<li><b data-n="'+(i+1)+'">'+heading+'</b><p>'+body+'</p></li>').join("");
   $("commands").hidden=!cli;
   $("mock").classList.toggle("cli",cli);

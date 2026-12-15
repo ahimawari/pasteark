@@ -5,7 +5,9 @@ text and masks it **locally, on your own device**, before you paste it into an
 AI chat, a group chat, a support ticket, or anywhere else. No backend, no
 account — your text is never uploaded.
 
-**Live demo:** https://ahimawari.github.io/pasteark/
+[Web demo](https://ahimawari.github.io/pasteark/) · [Windows x64 preview](https://github.com/ahimawari/pasteark/releases/download/v0.1.0-beta.1/PasteArk-Windows-x64.zip) · [CLI quick start](https://ahimawari.github.io/pasteark/download.html#cli)
+
+Windows 10/11 x64 用户请完整解压 ZIP，然后运行 PasteArk.exe。预览版未签名。[查看发布说明及 SHA-256](https://github.com/ahimawari/pasteark/releases/tag/v0.1.0-beta.1)
 
 Built for the **Merry Shipmas** hackathon (Open Build track).
 
@@ -140,3 +142,7 @@ python scripts/package.py
 ## 中文简介
 
 网页、Windows 托盘和 CLI 共用 Rust 规则、模型配置、解码、脱敏与还原逻辑。默认使用 AstrLink Guard。Windows 和 CLI 可按需下载 OpenAI Privacy Filter Q4（含分词器约 945 MB）。模型下载与文本推理分离，文本在本机处理。网页版暂不加载大模型。详情见 [Windows 说明](apps/windows/README.md)。
+
+## Windows releases
+
+Push a version tag such as `v1.2.3` to build, test and publish a Windows ZIP with SHA256SUMS.txt. Tags with a suffix such as `v1.2.3-beta.1` create pre-releases. Running the workflow manually only builds and tests. The public download page pins a verified version. Update its version in apps/web/download.js and the README after verification.
