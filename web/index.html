@@ -1,0 +1,2506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PasteArk — Copy anything, paste it masked</title>
+<meta name="description" content="Mask private data locally before you paste: ID numbers, phones, bank cards, names, addresses, codes and secrets. Your text never leaves the device; the local model downloads on first load.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6f3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1411">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23146c2e'/%3E%3Cpath d='M16 4.8 20.6 6.7v4.8c0 3.1-1.9 5.1-4.6 6.4-2.7-1.3-4.6-3.3-4.6-6.4V6.7Z' fill='%23fff'/%3E%3Ccircle cx='16' cy='10.8' r='1.6' fill='%23146c2e'/%3E%3Cpath d='M15.35 11.7h1.3l.45 2.8h-2.2Z' fill='%23146c2e'/%3E%3Cpath d='M4.8 20.8h22.4l-2.9 5c-.35.6-1 .95-1.7.95H9.4c-.7 0-1.35-.35-1.7-.95Z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+/* Apply the saved theme before first paint (no flash). */
+try{
+  var ui=JSON.parse(localStorage.getItem("pasteark-ui-v1")||"null");
+  if(ui&&(ui.theme==="light"||ui.theme==="dark"))
+    document.documentElement.dataset.theme=ui.theme;
+}catch(e){}
+</script>
+<style>
+  /* ===== PasteArk design tokens =====
+     One green brand, restrained neutrals, category hues only on marks.
+     Theme: system by default; [data-theme] on <html> forces light/dark. */
+  :root{
+    color-scheme:light;
+    --bg:#f4f6f3; --surface:#ffffff; --surface-2:#eef2ee; --surface-3:#e4ebe4;
+    --ink:#16211a; --muted:#4c5e52; --faint:#576b5c;
+    --line:#dbe3db; --line-strong:#bccbbd;
+    --accent:#146c2e; --accent-hover:#0f5a26; --accent-ink:#ffffff;
+    --accent-soft:#e2f0e4; --accent-soft-ink:#0f5a26; --seg-active:#ffffff;
+    --warn-bg:#fdf3d7; --warn-ink:#6d5200; --warn-line:#e3cd82; --warn-dot:#b98a00;
+    --bad-bg:#fdecec; --bad-ink:#8c2323; --bad-line:#eeb9b9; --bad-dot:#c0392b;
+    --ok-bg:#e2f0e4; --ok-line:#a9d3b2;
+    --mark-identity-bg:#ece7fb; --mark-identity-ink:#3a2878; --mark-identity-line:#7c63d8;
+    --mark-contact-bg:#e0edfb;  --mark-contact-ink:#144a7d;  --mark-contact-line:#4a86c5;
+    --mark-financial-bg:#dbf2e3;--mark-financial-ink:#0a5730;--mark-financial-line:#2e9e5b;
+    --mark-secret-bg:#fbe3e0;   --mark-secret-ink:#7d1f1a;   --mark-secret-line:#d16055;
+    --mark-location-bg:#fdf0d0; --mark-location-ink:#6d4c00; --mark-location-line:#c99a2e;
+    --shadow-sm:0 1px 2px rgba(18,38,24,.06);
+    --shadow-md:0 1px 2px rgba(18,38,24,.05),0 10px 32px rgba(18,38,24,.09);
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --fs-xs:12px; --fs-sm:13px; --fs-base:15px; --fs-md:16px; --fs-lg:20px;
+    --fs-display:clamp(28px,4.6vw,40px);
+    --dur-fast:120ms; --dur:200ms; --dur-slow:340ms;
+    --ease:cubic-bezier(.2,.7,.2,1);
+    --focus-ring:0 0 0 3px var(--accent-soft);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      color-scheme:dark;
+      --bg:#0f1411; --surface:#171e19; --surface-2:#111713; --surface-3:#222c25;
+      --ink:#e9f1ea; --muted:#a9bcae; --faint:#82958a;
+      --line:#28332b; --line-strong:#3d4f42;
+      --accent:#3da862; --accent-hover:#4cb873; --accent-ink:#08130c;
+      --accent-soft:#1d3024; --accent-soft-ink:#8fd6a8; --seg-active:#2c3a30;
+      --warn-bg:#332a10; --warn-ink:#f2d488; --warn-line:#5c4d1c; --warn-dot:#e0b93e;
+      --bad-bg:#381b1b; --bad-ink:#f3a9a9; --bad-line:#63302f; --bad-dot:#e06c5f;
+      --ok-bg:#1d3024; --ok-line:#2f5c3d;
+      --mark-identity-bg:#2e2650; --mark-identity-ink:#d9ceff; --mark-identity-line:#8f7ae0;
+      --mark-contact-bg:#17324f;  --mark-contact-ink:#c2e0ff;  --mark-contact-line:#5b97d6;
+      --mark-financial-bg:#14392a;--mark-financial-ink:#b2ecc9;--mark-financial-line:#3fae72;
+      --mark-secret-bg:#47201d;   --mark-secret-ink:#ffc9c2;   --mark-secret-line:#d97a6f;
+      --mark-location-bg:#3d3010; --mark-location-ink:#f7e0a0; --mark-location-line:#cfa64a;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+      --shadow-md:0 1px 2px rgba(0,0,0,.3),0 10px 32px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f1411; --surface:#171e19; --surface-2:#111713; --surface-3:#222c25;
+    --ink:#e9f1ea; --muted:#a9bcae; --faint:#82958a;
+    --line:#28332b; --line-strong:#3d4f42;
+    --accent:#3da862; --accent-hover:#4cb873; --accent-ink:#08130c;
+    --accent-soft:#1d3024; --accent-soft-ink:#8fd6a8; --seg-active:#2c3a30;
+    --warn-bg:#332a10; --warn-ink:#f2d488; --warn-line:#5c4d1c; --warn-dot:#e0b93e;
+    --bad-bg:#381b1b; --bad-ink:#f3a9a9; --bad-line:#63302f; --bad-dot:#e06c5f;
+    --ok-bg:#1d3024; --ok-line:#2f5c3d;
+    --mark-identity-bg:#2e2650; --mark-identity-ink:#d9ceff; --mark-identity-line:#8f7ae0;
+    --mark-contact-bg:#17324f;  --mark-contact-ink:#c2e0ff;  --mark-contact-line:#5b97d6;
+    --mark-financial-bg:#14392a;--mark-financial-ink:#b2ecc9;--mark-financial-line:#3fae72;
+    --mark-secret-bg:#47201d;   --mark-secret-ink:#ffc9c2;   --mark-secret-line:#d97a6f;
+    --mark-location-bg:#3d3010; --mark-location-ink:#f7e0a0; --mark-location-line:#cfa64a;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+    --shadow-md:0 1px 2px rgba(0,0,0,.3),0 10px 32px rgba(0,0,0,.4);
+  }
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:var(--fs-base);line-height:1.6;-webkit-font-smoothing:antialiased;
+    transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 20px 44px;
+    transition:max-width var(--dur-slow) var(--ease)}
+  body[data-ui="working"] .wrap{max-width:1280px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  .spacer{flex:1}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;
+    stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---- brand bar ---- */
+  .topbar{display:flex;align-items:center;gap:var(--s3);min-height:44px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;
+    font-size:17px;letter-spacing:.01em}
+  .brand .logo{width:30px;height:30px;flex:none}
+  .brand-sub{font-weight:600;color:var(--muted);font-size:14px}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
+  .segmented{display:inline-flex;gap:2px;background:var(--surface-3);
+    border:1px solid var(--line);border-radius:var(--r-pill);padding:3px}
+  .segmented button,.segmented label{position:relative;display:inline-flex;align-items:center;
+    justify-content:center;min-height:40px;padding:4px 14px;border:0;border-radius:var(--r-pill);
+    background:transparent;color:var(--muted);font-size:var(--fs-sm);cursor:pointer;white-space:nowrap;
+    transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+  .segmented button:hover,.segmented label:hover{color:var(--ink)}
+  .segmented button.active,.segmented label:has(input:checked){
+    background:var(--seg-active);color:var(--ink);font-weight:650;box-shadow:var(--shadow-sm)}
+  .segmented input{position:absolute;opacity:0;pointer-events:none}
+  .segmented label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+  .icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-width:40px;min-height:40px;padding:0 10px;border:1px solid var(--line);
+    border-radius:10px;background:var(--surface);color:var(--muted);cursor:pointer;
+    font-size:var(--fs-sm);
+    transition:border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease)}
+  .icon-btn:hover{border-color:var(--line-strong);color:var(--ink)}
+  .icon-btn:active{transform:translateY(.5px)}
+  .icon-btn:disabled{opacity:.4;cursor:default;transform:none}
+  .icon-btn[aria-pressed="true"]{background:var(--accent-soft);
+    color:var(--accent-soft-ink);border-color:var(--ok-line)}
+
+  /* ---- hero (empty state only; collapses when work starts) ---- */
+  #hero{text-align:center;margin:40px 0 28px;overflow:hidden;
+    transition:opacity var(--dur) var(--ease),margin var(--dur-slow) var(--ease),
+      max-height var(--dur-slow) var(--ease);max-height:220px}
+  body[data-ui="working"] #hero{opacity:0;visibility:hidden;max-height:0;margin:0}
+  h1{font-size:var(--fs-display);line-height:1.2;margin:0 0 10px;
+    letter-spacing:-.01em;font-weight:750;text-wrap:balance}
+  .sub{color:var(--muted);margin:0 auto;font-size:var(--fs-md);max-width:560px;text-wrap:balance}
+
+  /* ---- workspace layout ---- */
+  .workspace{display:flex;flex-direction:column;gap:var(--s4)}
+  @media (min-width:1024px){
+    body[data-ui="working"] .workspace{display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+    body[data-ui="working"] .toolbar,
+    body[data-ui="working"] #settingsPanel{grid-column:1/-1}
+  }
+  .card{background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-lg);box-shadow:var(--shadow-md);padding:var(--s4)}
+  .panel-head{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;
+    margin-bottom:var(--s3)}
+  .panel-head label,.panel-head h2{font-size:14px;font-weight:650;margin:0;
+    letter-spacing:.02em}
+  .char-count{color:var(--muted);font-size:var(--fs-xs);
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;
+    cursor:pointer;white-space:nowrap;transition:border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+  .btn:hover{border-color:var(--line-strong)}
+  .btn:active{transform:translateY(.5px)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}
+  .btn-ghost:hover{border-color:var(--line);color:var(--ink);background:var(--surface-2)}
+  .btn-primary{background:var(--accent);border-color:var(--accent);
+    color:var(--accent-ink);font-size:var(--fs-md);font-weight:650;
+    min-height:48px;padding:0 26px;border-radius:var(--r-md)}
+  .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+
+  /* ---- input editor ---- */
+  .drop-wrap{position:relative}
+  textarea{width:100%;font:inherit;font-size:var(--fs-md);line-height:1.65;
+    padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md);
+    background:var(--surface-2);color:var(--ink);resize:vertical;
+    transition:border-color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
+  textarea::placeholder{color:var(--faint)}
+  textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus-ring)}
+  #in{min-height:168px;max-height:52vh}
+  body[data-ui="working"] #in{min-height:200px}
+  .drop-overlay{position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;gap:10px;border:2px dashed var(--accent);
+    border-radius:var(--r-md);background:var(--accent-soft);
+    color:var(--accent-soft-ink);font-weight:650;pointer-events:none}
+  .input-foot{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;
+    margin-top:var(--s3)}
+  .samples{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+  .samples-label{color:var(--muted);font-size:var(--fs-sm)}
+  .sample-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;
+    padding:0 14px;border:1px solid var(--line);border-radius:var(--r-pill);
+    background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer;white-space:nowrap;
+    transition:border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease)}
+  .sample-btn .ic{width:16px;height:16px;color:var(--accent)}
+  .sample-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .sample-btn:active{transform:translateY(.5px)}
+  .sample-btn.armed{border-color:var(--warn-line);background:var(--warn-bg);
+    color:var(--warn-ink)}
+  .model-row{margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
+  .pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;
+    padding:0 14px;border:1px solid var(--line);border-radius:var(--r-pill);
+    background:transparent;color:var(--muted);font-size:var(--fs-sm);
+    cursor:pointer;white-space:nowrap;
+    transition:border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+  .pill:hover{border-color:var(--line-strong);color:var(--ink)}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--warn-dot);flex:none}
+  .pill.ready .dot{background:var(--accent)}
+  .pill.failed .dot{background:var(--bad-dot)}
+  .pill .ic{width:15px;height:15px}
+  .hint-line{color:var(--muted);font-size:var(--fs-xs);margin:10px 2px 0}
+  body[data-ui="working"] .samples,body[data-ui="working"] #shortcutHint{display:none}
+  kbd{font-family:inherit;font-size:11px;border:1px solid var(--line-strong);
+    border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface-2)}
+
+  /* ---- result ---- */
+  #resultCard{scroll-margin-top:16px;transition:border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease)}
+  #resultCard.flash{border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft),var(--shadow-md)}
+  #taskStatus{display:flex;gap:12px;align-items:center;border-radius:var(--r-md);
+    border:1px solid var(--ok-line);background:var(--ok-bg);
+    padding:13px 16px;margin:0 0 var(--s3);min-height:68px}
+  #taskStatus[data-state="detecting"],#taskStatus[data-state="partial"]{
+    background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
+  #taskStatus[data-state="failed"]{background:var(--bad-bg);
+    border-color:var(--bad-line);color:var(--bad-ink)}
+  .status-ic{display:inline-flex;margin-top:1px;color:var(--accent)}
+  #taskStatus[data-state="detecting"] .status-ic,
+  #taskStatus[data-state="partial"] .status-ic{color:var(--warn-dot)}
+  #taskStatus[data-state="failed"] .status-ic{color:var(--bad-dot)}
+  .status-ic .ic{width:22px;height:22px}
+  .status-ic .spin{animation:spin 1.1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #taskStatusText{font-size:var(--fs-md);font-weight:700}
+  #taskStatus .sub-note{display:block;font-size:var(--fs-sm);color:var(--muted)}
+  #taskStatus[data-state="detecting"] .sub-note,
+  #taskStatus[data-state="partial"] .sub-note{color:var(--warn-ink)}
+  #taskStatus[data-state="failed"] .sub-note{color:var(--bad-ink)}
+  #stats{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;
+    margin:0 0 var(--s3);min-height:40px;font-size:14px;color:var(--muted)}
+  #stats b{color:var(--ink);font-size:var(--fs-base)}
+  .chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;
+    padding:3px 12px;border:1px solid var(--line);border-radius:var(--r-pill);
+    background:var(--surface-2);color:var(--ink);font-size:var(--fs-sm);
+    font-weight:600;cursor:pointer;white-space:nowrap;
+    transition:border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease)}
+  .chip:hover{border-color:var(--line-strong);background:var(--surface-3)}
+  .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .cdot[data-group="identity"]{background:var(--mark-identity-line)}
+  .cdot[data-group="contact"]{background:var(--mark-contact-line)}
+  .cdot[data-group="financial"]{background:var(--mark-financial-line)}
+  .cdot[data-group="secret"]{background:var(--mark-secret-line)}
+  .cdot[data-group="location"]{background:var(--mark-location-line)}
+  .result-tools{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;
+    margin-bottom:var(--s3)}
+  #out,#origView{background:var(--surface-2);border:1px solid var(--line);
+    border-radius:var(--r-md);padding:16px;min-height:120px;
+    max-height:min(52vh,560px);overflow:auto;white-space:pre-wrap;
+    word-break:break-word;font-size:var(--fs-md);line-height:1.75}
+  #origView{user-select:text}
+  mark{border-radius:6px;padding:.05em .32em;cursor:pointer;
+    border-bottom:2px solid transparent;
+    transition:filter var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease)}
+  mark:hover{filter:brightness(.97)}
+  mark[data-group="identity"]{background:var(--mark-identity-bg);
+    color:var(--mark-identity-ink);border-bottom-color:var(--mark-identity-line)}
+  mark[data-group="contact"]{background:var(--mark-contact-bg);
+    color:var(--mark-contact-ink);border-bottom-color:var(--mark-contact-line)}
+  mark[data-group="financial"]{background:var(--mark-financial-bg);
+    color:var(--mark-financial-ink);border-bottom-color:var(--mark-financial-line)}
+  mark[data-group="secret"]{background:var(--mark-secret-bg);
+    color:var(--mark-secret-ink);border-bottom-color:var(--mark-secret-line)}
+  mark[data-group="location"]{background:var(--mark-location-bg);
+    color:var(--mark-location-ink);border-bottom-color:var(--mark-location-line)}
+  body.plain mark{background:transparent;color:inherit;border-bottom-color:transparent}
+  body.plain mark:hover{background:var(--surface-3)}
+  mark.located{animation:locate 1.2s var(--ease)}
+  @keyframes locate{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:none}}
+  #spanPopover,#copyConfirm{border:1px solid var(--line);border-radius:var(--r-md);
+    padding:14px 16px;margin-top:var(--s3);background:var(--surface-2);
+    font-size:14px;animation:rise var(--dur) var(--ease)}
+  @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  #spanPopover .row,#copyConfirm .row{display:flex;gap:10px;align-items:center;
+    flex-wrap:wrap;margin-top:10px}
+  #spanPopover select{font:inherit;font-size:14px;min-height:40px;padding:4px 8px;
+    border-radius:8px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink)}
+  #copyConfirm{border-color:var(--warn-line);background:var(--warn-bg);
+    color:var(--warn-ink);font-weight:600}
+
+  /* ---- restore AI reply (anon mode) ---- */
+  #restoreBox{margin-top:var(--s4);padding-top:var(--s4);
+    border-top:1px dashed var(--line-strong)}
+  #restoreBox h3{font-size:14px;margin:0 0 4px}
+  #restoreBox .note{color:var(--muted);font-size:var(--fs-sm);margin:0 0 10px}
+  #restoreIn{min-height:76px;font-size:14px}
+  #restoreBox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  #restoreOut{background:var(--accent-soft);border:1px solid var(--ok-line);
+    border-radius:var(--r-md);padding:14px 16px;margin-top:12px;
+    white-space:pre-wrap;word-break:break-word;font-size:var(--fs-md);line-height:1.7}
+
+  /* ---- sticky action toolbar ---- */
+  .toolbar{position:sticky;bottom:14px;z-index:20;display:flex;align-items:center;
+    gap:10px 14px;flex-wrap:wrap;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-md);padding:12px 16px}
+  .toolbar .segmented label{min-height:40px;padding:6px 16px;font-size:14px}
+  .switch-wrap{display:inline-flex;align-items:center;gap:9px;min-height:40px;
+    cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+  .switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;flex:none;
+    border-radius:var(--r-pill);background:var(--surface-3);
+    border:1px solid var(--line-strong);position:relative;cursor:pointer;margin:0;
+    transition:background-color var(--dur-fast) var(--ease)}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;
+    border-radius:50%;background:var(--surface);box-shadow:var(--shadow-sm);
+    transition:transform var(--dur-fast) var(--ease)}
+  .switch:checked{background:var(--accent);border-color:var(--accent)}
+  .switch:checked::after{transform:translateX(18px);background:#fff}
+  .switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .bar-status{display:inline-flex;align-items:center;gap:8px;color:var(--muted);
+    font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
+  .bar-dot{width:9px;height:9px;border-radius:50%;background:var(--faint)}
+  .toolbar[data-state="detecting"] .bar-dot{background:var(--warn-dot);
+    animation:pulse 1.2s ease-in-out infinite}
+  .toolbar[data-state="complete"] .bar-dot{background:var(--accent)}
+  .toolbar[data-state="partial"] .bar-dot{background:var(--warn-dot)}
+  .toolbar[data-state="failed"] .bar-dot{background:var(--bad-dot)}
+  @keyframes pulse{50%{opacity:.35}}
+  .toolbar[data-state="detecting"] #copy{background:var(--warn-bg);
+    border-color:var(--warn-line);color:var(--warn-ink)}
+  body[data-ui="empty"] .toolbar{position:static}
+  body[data-ui="empty"] #copy,body[data-ui="empty"] .bar-status,
+  body[data-ui="empty"] .copy-hint{display:none}
+  .copy-hint{width:100%;color:var(--muted);font-size:var(--fs-xs);
+    margin:0;text-align:right}
+
+  /* ---- settings ---- */
+  #settingsPanel h2{font-size:var(--fs-lg);margin:0 0 6px}
+  #settingsPanel .note{color:var(--muted);font-size:var(--fs-sm);margin:4px 0 14px}
+  #categoryToggles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  #categoryToggles label{display:inline-flex;align-items:center;gap:8px;
+    min-height:40px;padding:6px 14px;border:1px solid var(--line);
+    border-radius:var(--r-pill);font-size:14px;cursor:pointer;color:var(--muted);
+    transition:border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+  #categoryToggles label:has(input:checked){background:var(--accent-soft);
+    border-color:var(--ok-line);color:var(--accent-soft-ink);font-weight:600}
+  #categoryToggles input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+  .field{margin-bottom:16px}
+  .field>label{display:block;font-size:14px;font-weight:650;margin-bottom:6px}
+  .field .hint{color:var(--muted);font-size:var(--fs-sm);font-weight:400}
+  .field textarea{min-height:64px;font-size:14px;padding:10px 12px}
+  .field input[type="text"]{width:100%;font:inherit;font-size:14px;min-height:44px;
+    padding:9px 12px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface-2);color:var(--ink)}
+  .field input[type="text"]:focus{outline:none;border-color:var(--accent);
+    box-shadow:var(--focus-ring)}
+  .settings-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .settings-foot label{display:inline-flex;align-items:center;gap:8px;
+    min-height:40px;cursor:pointer;font-size:14px}
+  .settings-foot input{accent-color:var(--accent);width:17px;height:17px}
+
+  /* ---- dialog / toast / footer ---- */
+  dialog{border:1px solid var(--line);border-radius:var(--r-lg);
+    background:var(--surface);color:var(--ink);
+    max-width:min(560px,calc(100vw - 32px));padding:24px;box-shadow:var(--shadow-md)}
+  dialog[open]{animation:rise var(--dur) var(--ease)}
+  dialog::backdrop{background:rgba(8,16,11,.5)}
+  dialog h2{margin:0 0 12px;font-size:var(--fs-lg);display:flex;gap:10px;align-items:center}
+  dialog h2 .ic{color:var(--accent);width:22px;height:22px}
+  dialog ul{margin:10px 0;padding-left:20px}
+  dialog li{margin:5px 0}
+  dialog p{margin:10px 0;font-size:14.5px;color:var(--muted)}
+  dialog p:first-of-type{color:var(--ink)}
+  dialog a{color:var(--accent);font-weight:600}
+  #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,14px);
+    background:var(--ink);color:var(--bg);border-radius:var(--r-pill);
+    padding:12px 22px;font-size:var(--fs-base);font-weight:650;
+    box-shadow:var(--shadow-md);opacity:0;pointer-events:none;z-index:50;
+    max-width:min(92vw,580px);text-align:center;
+    transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .trust-line{display:flex;align-items:flex-start;justify-content:center;gap:8px;
+    color:var(--muted);font-size:var(--fs-sm);margin:26px auto 6px;text-align:center;
+    max-width:640px;text-wrap:balance}
+  .trust-line .ic{margin-top:3px}
+  .trust-line .ic{color:var(--accent);width:16px;height:16px}
+  footer{color:var(--muted);font-size:var(--fs-xs);text-align:center;margin-bottom:8px}
+
+  @media (max-width:640px){
+    .wrap{padding:14px 10px 36px}
+    #hero{margin:28px 0 22px}
+    .brand-sub{display:none}
+    #settingsBtn .btn-label{display:none}
+    #settingsBtn{padding:0 10px}
+    .card{padding:14px}
+    #in{min-height:150px}
+    .model-row{margin-left:0}
+    .toolbar{bottom:10px;padding:10px 12px;gap:8px 10px}
+    .toolbar .segmented{flex:1 1 auto}
+    .toolbar .segmented label{flex:1;padding:6px 10px;font-size:13px}
+    .bar-status{display:none}
+    .toolbar .spacer{display:none}
+    #clearBtn .btn-label{display:none}
+    #clearBtn{padding:0 12px}
+    .samples{display:contents}
+    .input-foot{gap:8px}
+    h1{font-size:27px}
+    #copy{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px;font-size:15px}
+    .toolbar .segmented{flex:1 1 100%}
+    .copy-hint{display:none}
+    #toast{bottom:150px}
+  }
+  @media (min-width:641px) and (max-width:1023px){
+    #copy{flex:1 1 150px}
+    body[data-ui="working"] #in{min-height:160px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;
+      animation-iteration-count:1!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+    .status-ic .spin{animation:none}
+  }
+</style>
+</head>
+<body data-ui="empty">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#146c2e"/>
+      <path d="M16 4.8 20.6 6.7v4.8c0 3.1-1.9 5.1-4.6 6.4-2.7-1.3-4.6-3.3-4.6-6.4V6.7Z" fill="#fff"/>
+      <circle cx="16" cy="10.8" r="1.6" fill="#146c2e"/>
+      <path d="M15.35 11.7h1.3l.45 2.8h-2.2Z" fill="#146c2e"/>
+      <path d="M4.8 20.8h22.4l-2.9 5c-.35.6-1 .95-1.7.95H9.4c-.7 0-1.35-.35-1.7-.95Z" fill="#fff"/>
+    </defs>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4"/><path d="M20 9h-9a7 7 0 0 0 0 14h3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6Z"/><path d="m9 11.8 2.2 2.2 3.8-4.2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21.5 20h-19Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".4" fill="currentColor"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.3 3.7M6 8.5A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19.5h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 19.5h16"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5v4h-4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4v3.5L13.5 17H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 3.5v4h4"/><path d="M12 8v4.5l3 2"/></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <div class="topbar">
+    <span class="brand">
+      <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+      PasteArk <span class="brand-sub" data-i18n="brandSub"></span>
+    </span>
+    <div class="top-actions">
+      <span class="segmented" role="group" aria-label="Language">
+        <button id="langEn" type="button">EN</button><button id="langZh" type="button">中文</button>
+      </span>
+      <button class="icon-btn" id="themeBtn" type="button">
+        <svg class="ic" aria-hidden="true"><use id="themeIconUse" href="#i-monitor"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-expanded="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>
+        <span class="btn-label" data-i18n="settings"></span>
+      </button>
+    </div>
+  </div>
+
+  <header id="hero">
+    <h1 data-i18n="tagline"></h1>
+    <p class="sub" data-i18n="sub"></p>
+  </header>
+
+  <main class="workspace">
+  <section class="card" id="inputCard">
+    <div class="panel-head">
+      <label for="in" data-i18n="inputLabel"></label>
+      <span class="spacer"></span>
+      <span class="char-count" id="charCount"></span>
+      <button class="btn btn-ghost" id="pasteBtn" type="button">
+        <svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg>
+        <span data-i18n="pasteBtn"></span>
+      </button>
+      <button class="icon-btn" id="importBtn" type="button" data-i18n-aria="importFile">
+        <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>
+      </button>
+      <input type="file" id="fileInput" accept=".txt,.md,text/plain,text/markdown" hidden>
+      <button class="icon-btn js-clear" id="clearBtn2" type="button" data-i18n-aria="clear">
+        <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>
+      </button>
+    </div>
+    <div class="drop-wrap" id="dropWrap">
+      <textarea id="in" dir="auto"></textarea>
+      <div class="drop-overlay" id="dropOverlay" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+        <span data-i18n="dropHint"></span>
+      </div>
+    </div>
+    <div class="input-foot">
+      <div class="samples" role="group" data-i18n-aria="samplesLabel">
+        <span class="samples-label" data-i18n="trySample"></span>
+        <button class="sample-btn" type="button" data-sample="chat">
+          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>
+          <span data-i18n="sampleChat"></span>
+        </button>
+        <button class="sample-btn" type="button" data-sample="express">
+          <svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>
+          <span data-i18n="sampleExpress"></span>
+        </button>
+        <button class="sample-btn" type="button" data-sample="dev">
+          <svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>
+          <span data-i18n="sampleDev"></span>
+        </button>
+      </div>
+      <div class="model-row">
+        <button class="pill" id="modelPill" type="button" aria-haspopup="dialog">
+          <span class="dot"></span><span id="modelStatus"></span>
+          <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="modelRetry" type="button" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span data-i18n="modelRetry"></span>
+        </button>
+      </div>
+    </div>
+    <p class="hint-line" id="shortcutHint"></p>
+  </section>
+
+  <section class="card" id="resultCard" hidden>
+    <div class="panel-head">
+      <h2 data-i18n="viewResult"></h2>
+      <span class="spacer"></span>
+      <span class="segmented" role="radiogroup" data-i18n-aria="viewResult">
+        <label><input type="radio" name="viewMode" value="result" checked><span data-i18n="viewResult"></span></label>
+        <label><input type="radio" name="viewMode" value="original"><span data-i18n="viewOriginal"></span></label>
+      </span>
+    </div>
+    <p id="taskStatus" role="status" aria-live="polite" data-state="idle">
+      <span id="taskStatusIcon" class="status-ic" aria-hidden="true"></span>
+      <span><span id="taskStatusText"></span><span class="sub-note" id="taskStatusSub"></span></span>
+    </p>
+    <p id="stats" aria-live="polite"></p>
+    <div class="result-tools">
+      <button class="btn btn-ghost" id="maskSelectionBtn" type="button">
+        <svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg>
+        <span data-i18n="maskSelection"></span>
+      </button>
+      <button class="btn btn-ghost" id="redetectBtn" type="button">
+        <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+        <span data-i18n="redetect"></span>
+      </button>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="highlightBtn" type="button" aria-pressed="true" data-i18n-aria="highlight">
+        <svg class="ic" aria-hidden="true"><use id="highlightIconUse" href="#i-eye"/></svg>
+      </button>
+      <button class="icon-btn" id="undoBtn" type="button" data-i18n-aria="undo">
+        <svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>
+      </button>
+      <button class="icon-btn" id="redoBtn" type="button" data-i18n-aria="redo">
+        <svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg>
+      </button>
+      <button class="icon-btn" id="exportBtn" type="button" data-i18n-aria="exportResult">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+      </button>
+    </div>
+    <div id="out" dir="auto"></div>
+    <div id="origView" dir="auto" hidden></div>
+    <p class="hint-line" id="origHint" hidden data-i18n="origHint"></p>
+    <div id="spanPopover" hidden>
+      <b id="popTitle"></b>
+      <div class="row">
+        <button class="btn" id="popUnmask" type="button">
+          <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>
+          <span data-i18n="popUnmask"></span>
+        </button>
+        <label><span data-i18n="popKind"></span>
+          <select id="popKind"></select></label>
+        <label><span data-i18n="popMode"></span>
+          <select id="popMode">
+            <option value="" data-i18n="popModeFollow"></option>
+            <option value="partial" data-i18n="modePartial"></option>
+            <option value="full" data-i18n="modeFull"></option>
+            <option value="anon" data-i18n="modeAnon"></option>
+          </select></label>
+        <button class="btn btn-ghost" id="popClose" type="button">
+          <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+          <span data-i18n="popClose"></span>
+        </button>
+      </div>
+    </div>
+    <div id="copyConfirm" hidden role="alertdialog" aria-labelledby="copyConfirmText">
+      <span id="copyConfirmText" data-i18n="copyConfirmText"></span>
+      <div class="row">
+        <button class="btn" id="copyConfirmYes" type="button" data-i18n="copyConfirmYes"></button>
+        <button class="btn btn-ghost" id="copyConfirmNo" type="button" data-i18n="copyConfirmNo"></button>
+      </div>
+    </div>
+    <section id="restoreBox" hidden>
+      <h3 data-i18n="restoreTitle"></h3>
+      <p class="note" data-i18n="restoreHint"></p>
+      <label class="sr-only" for="restoreIn" data-i18n="restoreTitle"></label>
+      <textarea id="restoreIn" dir="auto"></textarea>
+      <div class="row">
+        <button class="btn" id="restoreBtn" type="button">
+          <svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg>
+          <span data-i18n="restoreBtn"></span>
+        </button>
+        <button class="btn btn-ghost" id="restoreCopyBtn" type="button" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
+          <span data-i18n="restoreCopy"></span>
+        </button>
+      </div>
+      <div id="restoreOut" dir="auto" hidden></div>
+    </section>
+  </section>
+
+  <div class="toolbar" id="toolbar" data-state="idle">
+    <span class="segmented" role="radiogroup" id="modeGroup">
+      <label><input type="radio" name="maskMode" value="partial"><span data-i18n="modePartial"></span></label>
+      <label><input type="radio" name="maskMode" value="full"><span data-i18n="modeFull"></span></label>
+      <label><input type="radio" name="maskMode" value="anon"><span data-i18n="modeAnon"></span></label>
+    </span>
+    <label class="switch-wrap">
+      <input type="checkbox" class="switch" id="autoCopyToggle">
+      <span data-i18n="autoCopy"></span>
+    </label>
+    <span class="spacer"></span>
+    <span class="bar-status" aria-hidden="true">
+      <span class="bar-dot"></span><span id="barStatusText"></span>
+    </span>
+    <button class="btn btn-ghost" id="clearBtn" type="button" data-i18n-aria="clear">
+      <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>
+      <span class="btn-label" data-i18n="clear"></span>
+    </button>
+    <button id="copy" class="btn btn-primary" type="button">
+      <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
+      <span id="copyLabel"></span>
+    </button>
+    <p class="copy-hint" id="copyHint"></p>
+  </div>
+
+  <section class="card" id="settingsPanel" hidden>
+    <h2 data-i18n="settings"></h2>
+    <p class="note" data-i18n="settingsNote"></p>
+    <div class="field">
+      <label data-i18n="categories"></label>
+      <div id="categoryToggles"></div>
+    </div>
+    <div class="field">
+      <label for="customWords"><span data-i18n="customWords"></span>
+        <span class="hint" data-i18n="customWordsHint"></span></label>
+      <textarea id="customWords"></textarea>
+    </div>
+    <div class="field">
+      <label for="ignoreList"><span data-i18n="ignoreList"></span>
+        <span class="hint" data-i18n="ignoreListHint"></span></label>
+      <textarea id="ignoreList"></textarea>
+    </div>
+    <div class="field">
+      <label for="customReplacement"><span data-i18n="customReplacement"></span>
+        <span class="hint" data-i18n="customReplacementHint"></span></label>
+      <input type="text" id="customReplacement">
+    </div>
+    <div class="settings-foot">
+      <label><input type="checkbox" id="rememberSettings"> <span data-i18n="rememberSettings"></span></label>
+      <button class="btn" id="restoreDefaults" type="button" data-i18n="restoreDefaults"></button>
+    </div>
+    <p class="note" data-i18n="rememberWarning"></p>
+  </section>
+  </main>
+
+  <p class="trust-line">
+    <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+    <span data-i18n="trustLine"></span>
+  </p>
+  <footer data-i18n="footer"></footer>
+</div>
+
+<dialog id="modelInfo" aria-labelledby="modelInfoTitle">
+  <h2><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span id="modelInfoTitle" data-i18n="modelInfoTitle"></span></h2>
+  <p data-i18n="modelInfoWhat"></p>
+  <ul>
+    <li data-i18n="modelInfoCap1"></li>
+    <li data-i18n="modelInfoCap2"></li>
+    <li data-i18n="modelInfoCap3"></li>
+  </ul>
+  <p data-i18n="modelInfoData"></p>
+  <p data-i18n="modelInfoOffline"></p>
+  <p><a href="https://github.com/ahimawari/pasteark" target="_blank" rel="noopener">github.com/ahimawari/pasteark</a></p>
+  <button class="btn" id="modelInfoClose" type="button" data-i18n="popClose"></button>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== PasteArk detection engine (pure, no DOM) =====
+   This block is extracted verbatim by tests/web/engine.test.mjs and run
+   under Node, so it must not reference document/window/localStorage.
+   All offsets are into the ORIGINAL text: normalization below maps
+   full-width characters 1:1 (length-preserving), never inserts/removes. */
+
+const KINDS={
+  person:{en:"Name",zh:"人名",anonEn:"Person",anonZh:"人物",letters:true},
+  address:{en:"Address",zh:"地址",anonEn:"Address",anonZh:"地址"},
+  mobile:{en:"Phone",zh:"手机号",anonEn:"Phone",anonZh:"电话",anonGroup:"phone"},
+  landline:{en:"Landline",zh:"座机",anonEn:"Phone",anonZh:"电话",anonGroup:"phone"},
+  usphone:{en:"Phone",zh:"电话",anonEn:"Phone",anonZh:"电话",anonGroup:"phone"},
+  intlphone:{en:"Phone",zh:"电话",anonEn:"Phone",anonZh:"电话",anonGroup:"phone"},
+  id:{en:"ID number",zh:"身份证",anonEn:"ID",anonZh:"身份证"},
+  bank:{en:"Bank card",zh:"银行卡",anonEn:"Bank card",anonZh:"银行卡"},
+  plate:{en:"Plate",zh:"车牌",anonEn:"Plate",anonZh:"车牌"},
+  passport:{en:"Passport",zh:"护照",anonEn:"Passport",anonZh:"护照"},
+  ssn:{en:"SSN",zh:"SSN",anonEn:"SSN",anonZh:"SSN"},
+  email:{en:"Email",zh:"邮箱",anonEn:"Email",anonZh:"邮箱"},
+  wechat:{en:"WeChat ID",zh:"微信号",anonEn:"Account",anonZh:"账号",anonGroup:"account"},
+  qq:{en:"QQ",zh:"QQ号",anonEn:"Account",anonZh:"账号",anonGroup:"account"},
+  account:{en:"Account",zh:"账号",anonEn:"Account",anonZh:"账号",anonGroup:"account"},
+  otp:{en:"Verification code",zh:"验证码",anonEn:"Code",anonZh:"验证码"},
+  pickup:{en:"Pickup code",zh:"取件码",anonEn:"Pickup code",anonZh:"取件码"},
+  password:{en:"Password",zh:"密码",anonEn:"Password",anonZh:"密码"},
+  secret:{en:"Secret",zh:"密钥",anonEn:"Secret",anonZh:"密钥"},
+  cookie:{en:"Cookie/session",zh:"Cookie/会话",anonEn:"Session",anonZh:"会话"},
+  conn:{en:"Connection credentials",zh:"连接凭据",anonEn:"Connection",anonZh:"连接"},
+  urlparam:{en:"URL token",zh:"链接令牌",anonEn:"URL token",anonZh:"链接令牌"},
+  ip:{en:"IP",zh:"IP",anonEn:"IP",anonZh:"IP"},
+  mac:{en:"MAC address",zh:"MAC地址",anonEn:"MAC",anonZh:"MAC"},
+  date:{en:"Date of birth",zh:"出生日期",anonEn:"Date",anonZh:"日期"},
+  custom:{en:"Custom",zh:"自定义",anonEn:"Custom",anonZh:"自定义"},
+  manual:{en:"Manual",zh:"手动标记",anonEn:"Manual",anonZh:"手动"},
+};
+const KIND_ORDER=Object.keys(KINDS);
+const kindLabel=(kind,lang)=>(KINDS[kind]||KINDS.custom)[lang==="zh"?"zh":"en"];
+
+/* Full-width -> half-width, strictly 1 char -> 1 char. */
+function normalizeText(text){
+  return text.replace(/[０-９Ａ-Ｚａ-ｚ＋：＝－＿．＠／？＆＃；，]/g,c=>{
+    const map={"＋":"+","：":":","＝":"=","－":"-","＿":"_","．":".","＠":"@",
+      "／":"/","？":"?","＆":"&","＃":"#","；":";",",":","};
+    if(map[c]) return map[c];
+    return String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+  });
+}
+
+const ID_W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], ID_CK="10X98765432";
+function idOK(s){
+  s=s.replace(/ /g,"").toUpperCase(); if(s.length!==18) return false;
+  const y=+s.slice(6,10),m=+s.slice(10,12),d=+s.slice(12,14);
+  if(!(y>=1900&&y<=2099&&m>=1&&m<=12&&d>=1&&d<=31)) return false;
+  let t=0; for(let i=0;i<17;i++) t+=+s[i]*ID_W[i];
+  return ID_CK[t%11]===s[17];
+}
+function luhnOK(s){
+  const ds=[...s].filter(c=>/\d/.test(c)).map(Number);
+  if(ds.length<15||ds.length>19) return false;
+  let t=0,a=false;
+  for(let i=ds.length-1;i>=0;i--){let d=ds[i]; if(a){d*=2; if(d>9)d-=9;} t+=d; a=!a;}
+  return t%10===0;
+}
+const digitsOf=s=>s.replace(/\D/g,"");
+const PLACEHOLDER=/^(?:x+|\*+|your[_-].*|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|null|undefined|none|true|false|example.*|placeholder|changeme|redacted)$/i;
+const isPlaceholder=v=>PLACEHOLDER.test(v)||/^\.+$/.test(v);
+
+/* Value span of capture group g in a matchAll match (d-flag indices when
+   available, else lastIndexOf — the value is the last thing matched in
+   every context rule below). */
+function groupSpan(m,g){
+  if(m.indices&&m.indices[g]) return m.indices[g];
+  const v=m[g], at=m[0].lastIndexOf(v);
+  return [m.index+at, m.index+at+v.length];
+}
+
+function regexHits(text){
+  const norm=normalizeText(text);
+  const hits=[];
+  const PRIO={conn:24,urlparam:16,cookie:16,password:16,secret:12,otp:12,
+    pickup:12,wechat:8,qq:8,account:8,id:6,bank:6,mobile:6,landline:6,
+    usphone:6,intlphone:6,plate:6,passport:6,ssn:6,email:0,ip:0,mac:0};
+  const add=(kind,start,end)=>{ if(end>start) hits.push({kind,start,end,
+    text:norm.slice(start,end),src:"regex",prio:PRIO[kind]||0}); };
+  const scan=(kind,re,gate)=>{
+    for(const m of norm.matchAll(re)){
+      if(gate&&!gate(m[0],m)) continue;
+      add(kind,m.index,m.index+m[0].length);
+    }
+  };
+  /* Context rule: capture group 1 is the sensitive value; the label stays. */
+  const ctx=(kind,re,gate)=>{
+    for(const m of norm.matchAll(re)){
+      if(m[1]==null) continue;
+      if(gate&&!gate(m[1],m)) continue;
+      const [s,e]=groupSpan(m,1); add(kind,s,e);
+    }
+  };
+
+  /* --- whole-span structured rules (checksum-gated where possible) --- */
+  scan("secret",/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g);
+  scan("secret",/https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9\/_-]{10,}/g);
+  scan("secret",/https:\/\/(?:discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]{10,}/g);
+  scan("id",/(?<!\d)\d{6} ?\d{8} ?\d{3}[\dXx](?!\d)/g,s=>idOK(s));
+  scan("bank",/(?<!\d)(?:(?:\d{4}[ -]){3}\d{4}(?:[ -]\d{3})?|\d{4}[ -]\d{6}[ -]\d{5}|3[47]\d{13}|\d{16,19})(?!\d)/g,s=>luhnOK(s));
+  scan("secret",/\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g);
+  scan("wechat",/(?<![A-Za-z0-9_])wxid_[A-Za-z0-9_-]{4,}/g);
+  scan("email",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,(s,m)=>{
+    const before=norm.slice(Math.max(0,m.index-64),m.index);
+    return !/:\/\/[^\s/]*$/.test(before); /* scheme://user@host is not email */
+  });
+  scan("mobile",/(?<!\d)(?:(?:\+?86|0086)[ .-]?)?1[3-9]\d(?:[ .-]?\d{4}){2}(?!\d)/g);
+  scan("landline",/(?<!\d)(?:\+?86[ -]?)?(?:\(0\d{2,3}\)[ -]?|0\d{2,3}[- ])\d{7,8}(?!\d)/g);
+  scan("ssn",/(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)/g);
+  scan("usphone",/(?<!\d)(?:\+1[ .-]?[2-9]\d{9}|(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)[ .-]?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4})(?!\d)/g);
+  /* HK / TW / generic international phones */
+  scan("intlphone",/(?<!\d)\+852[ .-]?[569]\d{3}[ .-]?\d{4}(?!\d)/g);
+  scan("intlphone",/(?<!\d)\+886[ .-]?9\d{2}[ .-]?\d{3}[ .-]?\d{3}(?!\d)/g);
+  scan("intlphone",/(?<!\d)09\d{2}[- ]\d{3}[- ]\d{3}(?!\d)/g);
+  ctx("intlphone",/(?:香港|Hong Kong|HK)(?:电话|手機|手机|phone|tel)?\s*[:：]?\s*([569]\d{3}[ .-]?\d{4})(?!\d)/gi);
+  ctx("intlphone",/(?:台湾|台灣|Taiwan)(?:手机|手機|电话|phone)?\s*[:：]?\s*(09\d{8})(?!\d)/gi);
+  scan("intlphone",/\+\d{1,3}(?:[ .-]?\(?\d{2,4}\)?)(?:[ .-]\d{3,4}){1,3}(?!\d)/g,s=>{
+    const d=digitsOf(s);
+    if(d.length<8||d.length>15) return false;
+    if(/^(?:86|852|886|1)/.test(d)) return false; /* handled by specific rules */
+    return true;
+  });
+  scan("plate",/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Za-z][·\- ]?[A-Za-z0-9]{5,6}(?![A-Za-z0-9])/g);
+  scan("passport",/(?<![A-Za-z0-9])[EG]\d{8}(?!\d)/g);
+  ctx("passport",/(?:护照(?:号|号码)?|passport(?:\s*(?:no\.?|number|#))?)\s*[:：]?\s*([A-Za-z]{1,2}\d{6,9})(?![A-Za-z0-9])/gi);
+
+  /* --- IPs / MAC (version numbers guarded) --- */
+  scan("ip",/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g,(s,m)=>{
+    if(!s.split(".").every(o=>+o<=255&&!(o.length>1&&o[0]==="0"))) return false;
+    const before=norm.slice(Math.max(0,m.index-12),m.index);
+    if(/(?:^|[\s(=:])(?:v|ver\.?|version|版本)\s*$/i.test(before)) return false;
+    return true;
+  });
+  scan("ip",/(?<![0-9A-Fa-f:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[A-Za-z0-9]+)(?![0-9A-Fa-f:])/g,
+    s=>s.includes("::")||s.split(":").length>=6); /* 12:30:45 times stay clean */
+  scan("mac",/(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])/g,
+    s=>/[A-Fa-f]/.test(s));
+
+  /* --- connection strings: mask user:pass, keep scheme/host visible --- */
+  const connRe=/\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|mssql|sqlserver|oracle|cockroachdb):\/\/([^\s\/@:]+):([^\s\/@]+)@/gid;
+  for(const m of norm.matchAll(connRe)){
+    const [s]=groupSpan(m,1),[,e]=groupSpan(m,2); add("conn",s,e);
+  }
+  const connEmptyUser=/\b(?:redis|rediss|amqp):\/\/:([^\s\/@]+)@/gid;
+  for(const m of norm.matchAll(connEmptyUser)){
+    const [s,e]=groupSpan(m,1); add("conn",s,e);
+  }
+  /* generic basic-auth URL, but never host:port/@path lookalikes */
+  const basicAuth=/\b(?:https?|ftp):\/\/([^\s\/@:]+):([^\s\/@]+)@/gid;
+  for(const m of norm.matchAll(basicAuth)){
+    if(/^\d+$/.test(m[2])) continue;          /* that's a port */
+    if(m[1].includes(".")&&!/[@%]/.test(m[1])&&m[2].length<4) continue;
+    const [s]=groupSpan(m,1),[,e]=groupSpan(m,2); add("conn",s,e);
+  }
+
+  /* --- URL sensitive query/fragment params: mask value only --- */
+  ctx("urlparam",/[?&#](?:token|access_token|refresh_token|id_token|api_key|apikey|api-key|secret|password|passwd|pwd|auth|signature|sig|session|session_id|sessionid)=([^&#\s"'<>]+)/gid,
+    v=>v.length>=3&&!isPlaceholder(v));
+
+  /* --- Authorization / Bearer --- */
+  ctx("secret",/\bAuthorization\s*:\s*(?:Bearer|Basic|Token)\s+([A-Za-z0-9._~+\/=-]{8,})/gid,
+    v=>!isPlaceholder(v));
+  ctx("secret",/\bBearer\s+([A-Za-z0-9._~+\/=-]{10,})/gd,v=>!isPlaceholder(v));
+
+  /* --- Cookie / session --- */
+  for(const m of norm.matchAll(/\b(Set-Cookie|Cookie)\s*:\s*([^\n\r]+)/gid)){
+    const [base]=groupSpan(m,2), header=m[2];
+    const pairs=[...header.matchAll(/([A-Za-z0-9_.-]+)=([^;\s]*)/g)];
+    pairs.forEach((p,i)=>{
+      const name=p[1], value=p[2];
+      if(!value||isPlaceholder(value)) return;
+      const sensitive=/(?:session|sid|auth|token|jwt|csrf|remember|login|secret|credential)/i.test(name);
+      const firstOfSetCookie=m[1].toLowerCase()==="set-cookie"&&i===0&&value.length>=8;
+      if(!sensitive&&!firstOfSetCookie&&pairs.length>1) return;
+      if(!sensitive&&!firstOfSetCookie&&value.length<12) return;
+      const at=base+p.index+p[0].length-value.length;
+      add("cookie",at,at+value.length);
+    });
+  }
+  ctx("cookie",/\b(?:session_id|sessionid|sessionId|connect\.sid|PHPSESSID|JSESSIONID|sid)\s*[:=]\s*["']?([A-Za-z0-9._~%+\/=-]{6,})/gd,
+    v=>!isPlaceholder(v));
+
+  /* --- password / secret / account context (dev-log & prose) --- */
+  const PW_STOP=/^(?:(?:must|should|is|the|a|an|required|reset|change|changed|field|policy|expired|incorrect|wrong|empty)(?![A-Za-z])|不能为空|错误|已重置|已过期|不正确|为空|太短|太长)/i;
+  ctx("password",/(?:password|passwd|pwd|密码|口令)["']?\s*[:=]\s*["']([^\s"']{3,})["']/gid,
+    v=>!isPlaceholder(v)&&!PW_STOP.test(v));
+  ctx("password",/(?:password|passwd|pwd|密码|口令)["']?\s*[:=]\s*((?:[^\s"',;，。；}\]&]|&(?![A-Za-z0-9_.-]+=)){3,})/gid,
+    v=>!isPlaceholder(v)&&!PW_STOP.test(v));
+  ctx("password",/(?:密码|口令)(?:是|为)\s*[:：]?\s*([^\s，。；,;]{3,})/gd,
+    v=>!isPlaceholder(v)&&!PW_STOP.test(v));
+  ctx("password",/\b(?:password|passwd|pwd)\s+is\s+["']?([^\s"',;]{3,})/gid,
+    v=>!isPlaceholder(v)&&!PW_STOP.test(v));
+  ctx("password",/(?:登录密码|登陆密码|密码|口令)\s+([A-Za-z0-9][A-Za-z0-9._~!@#$%^&*+-]{3,})/gd,
+    v=>!isPlaceholder(v)&&!PW_STOP.test(v)&&/\d/.test(v));
+  ctx("secret",/\b(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|client[_-]?secret|secret[_-]?access[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|secret|token)["']?\s*[:=]\s*["']?([A-Za-z0-9._~+\/=-]{8,})/gid,
+    v=>!isPlaceholder(v)&&!/^\d+$/.test(v));
+  ctx("account",/\b(?:username|user_name|account|user|账号|帐号)\s*[:=]\s*["']?([A-Za-z0-9._@-]{3,})/gid,
+    v=>!isPlaceholder(v)&&!/^(?:true|false|null|none)$/i.test(v));
+
+  /* --- OTP / verification codes (context-gated) --- */
+  const OTP_LABEL="(?:验证码|校验码|动态码|短信码|一次性密码|verification code|verify code|security code|confirmation code|login code|authentication code|auth code|one[- ]time (?:code|password)|passcode|OTP)";
+  const otpGate=v=>{
+    const d=digitsOf(v);
+    if(/^\d[\d -]*\d$/.test(v)||/^\d+$/.test(v)) return d.length>=4&&d.length<=8;
+    return /[A-Za-z]/.test(v)&&/\d/.test(v)&&v.length>=4&&v.length<=8;
+  };
+  ctx("otp",new RegExp(OTP_LABEL+"\\s*(?:是|为|is|:|=)?\\s*[:：]?\\s*(\\d(?:[ -]?\\d){3,7}|[A-Za-z0-9]{4,8})(?![A-Za-z0-9])","gid"),otpGate);
+  ctx("otp",/(?:your code is|code is)\s*[:：]?\s*(\d(?:[ -]?\d){3,7})(?!\d)/gid,otpGate);
+  ctx("otp",/(?<![\dA-Za-z])(\d{4,8})\s*(?:是|为)?\s*(?:您的|你的)?\s*(?:验证码|校验码|动态码)/gd,otpGate);
+  ctx("otp",/(?<![\dA-Za-z])(\d{4,8})\s+is your\s+(?:verification code|security code|one[- ]time code)/gid,otpGate);
+
+  /* --- pickup codes --- */
+  ctx("pickup",/(?:取件码|取货码|提货码|自提码|快递码|驿站码)\s*(?:是|为|:|=)?\s*[:：]?\s*([A-Za-z0-9]+(?:-[A-Za-z0-9]+){0,3})(?![A-Za-z0-9-])/gd,
+    v=>/\d/.test(v)&&v.replace(/-/g,"").length>=4);
+
+  /* --- WeChat / QQ --- */
+  ctx("wechat",/(?:微信号|WeChat\s*ID|wx号)\s*(?:是|为|:|=)?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9_-]{4,19})(?![A-Za-z0-9_-])/gid,
+    v=>!isPlaceholder(v));
+  ctx("wechat",/(?:微信|WeChat)\s*(?:是|为|:|=)\s*[:：]?\s*([A-Za-z][A-Za-z0-9_-]{5,19})(?![A-Za-z0-9_-])/gid,
+    v=>/[\d_]/.test(v)&&!isPlaceholder(v));
+  ctx("wechat",/(?:加(?:我)?微信|微信加我)\s*[:：]?\s*([A-Za-z][A-Za-z0-9_-]{5,19})(?![A-Za-z0-9_-])/gd,
+    v=>/[\d_]/.test(v));
+  ctx("qq",/(?:QQ号|QQ|qq)\s*(?:是|为|:|=)?\s*[:：]?\s*(\d{5,12})(?!\d)/gd);
+
+  return hits;
+}
+
+function customHits(text,words){
+  const hits=[];
+  for(const w of words||[]){
+    if(!w) continue;
+    let at=0;
+    for(;;){
+      const i=text.indexOf(w,at);
+      if(i<0) break;
+      hits.push({kind:"custom",start:i,end:i+w.length,text:w,src:"custom",prio:20});
+      at=i+Math.max(1,w.length);
+    }
+  }
+  return hits;
+}
+
+/* Exact ignore strings: a hit fully inside an ignore occurrence (or equal
+   to it) is never masked. Manual spans are exempt (explicit user action). */
+function ignoreRanges(text,ignoreList){
+  const ranges=[];
+  for(const w of ignoreList||[]){
+    if(!w) continue;
+    let at=0;
+    for(;;){
+      const i=text.indexOf(w,at);
+      if(i<0) break;
+      ranges.push([i,i+w.length]); at=i+Math.max(1,w.length);
+    }
+  }
+  return ranges;
+}
+
+const SRC_RANK={manual:0,custom:1,regex:2,guard:3};
+function mergeHits(hits){
+  /* Score = span length + rule priority: a containing span normally wins
+     (model address over a phone inside it), but a high-priority context
+     span beats a longer generic one crossing its boundary (conn
+     user:pass vs the email-shaped pass@host). */
+  const score=h=>(h.end-h.start)+(h.prio||0);
+  const ordered=[...hits].sort((a,b)=>
+    ((a.src==="manual"?0:1)-(b.src==="manual"?0:1))
+    ||score(b)-score(a)
+    ||(SRC_RANK[a.src]??9)-(SRC_RANK[b.src]??9)
+    ||a.start-b.start);
+  const kept=[];
+  for(const h of ordered)
+    if(!kept.some(k=>h.start<k.end&&k.start<h.end)) kept.push(h);
+  return kept.sort((a,b)=>a.start-b.start);
+}
+
+const hitKey=h=>h.start+":"+h.end+":"+h.kind+":"+h.src;
+
+function normalizeEntity(hit){
+  const raw=(hit.text||"").trim();
+  const group=(KINDS[hit.kind]||{}).anonGroup||hit.kind;
+  if(group==="phone"){
+    let d=digitsOf(raw);
+    if(d.length===13&&d.startsWith("86")) d=d.slice(2);
+    if(d.length===12&&d.startsWith("86")) d=d.slice(2);
+    return d;
+  }
+  if(hit.kind==="email"||hit.kind==="id") return raw.toLowerCase().replace(/\s/g,"");
+  if(hit.kind==="bank") return digitsOf(raw);
+  if(hit.kind==="person"||hit.kind==="address")
+    return raw.toLowerCase().replace(/[\s,，.。·・-]/g,"");
+  if(hit.kind==="secret"||hit.kind==="password"||hit.kind==="cookie"||hit.kind==="urlparam")
+    return raw;
+  return raw.toLowerCase().replace(/[\s_-]/g,"");
+}
+
+function partialMask(hit,lang){
+  const raw=hit.text||"", d=digitsOf(raw);
+  const label=kindLabel(hit.kind,lang);
+  const bracket="["+label+(lang==="zh"?" 已脱敏":" masked")+"]";
+  switch(hit.kind){
+    case "mobile": { const c=d.slice(-11); return c.slice(0,3)+"****"+c.slice(-4); }
+    case "landline": {
+      const m=raw.match(/\(?(0\d{2,3})\)?/);
+      return (m?m[1]:"0**")+"-****"+d.slice(-4);
+    }
+    case "usphone": return "***-***-"+d.slice(-4);
+    case "intlphone": {
+      const cc=raw.match(/^\+\d{1,3}/);
+      return (cc?cc[0]+" ":"")+"****"+d.slice(-4);
+    }
+    case "id": { const s=raw.replace(/ /g,""); return s.slice(0,6)+"********"+s.slice(-4); }
+    case "bank": return d.slice(0,4)+" **** **** "+d.slice(-4);
+    case "ssn": return "***-**-"+d.slice(-4);
+    case "plate": return raw.slice(0,2)+"***"+raw.slice(-2);
+    case "passport": return raw.slice(0,1)+"****"+raw.slice(-4);
+    case "email": {
+      const at=raw.indexOf("@");
+      if(at<0) return bracket;
+      const local=raw.slice(0,at),domain=raw.slice(at+1);
+      return (local.length>2?local.slice(0,2)+"***":"***")+"@"+domain;
+    }
+    case "otp": return "****";
+    case "pickup": {
+      let seen=0; const total=(raw.match(/[A-Za-z0-9]/g)||[]).length;
+      return raw.replace(/[A-Za-z0-9]/g,c=>(++seen>total-2)?c:"*");
+    }
+    case "wechat": return raw.length>5?raw.slice(0,2)+"***"+raw.slice(-2):bracket;
+    case "qq": return "***"+d.slice(-3);
+    case "ip": {
+      if(/^(?:\d{1,3}\.){3}\d{1,3}$/.test(raw)){
+        const o=raw.split("."); return o[0]+"."+o[1]+".*.*";
+      }
+      return raw.split(":")[0]+":****";
+    }
+    case "mac": return raw.slice(0,5)+":**:**:**";
+    default: return bracket;
+  }
+}
+
+function anonCode(n,letters){
+  if(!letters) return String(n);
+  let s=""; n=n-1;
+  do{ s=String.fromCharCode(65+(n%26))+s; n=Math.floor(n/26)-1; }while(n>=0);
+  return s;
+}
+
+/* Full pipeline: regex + custom + model hits -> filters -> manual ops ->
+   merge -> render masks. Pure; the UI and the Node battery both call this.
+   opts: {lang, mode, modelHits, customWords, ignoreList, disabledKinds,
+          manual:{unmasked:[],kindOverride:{},modeOverride:{},manualSpans:[]},
+          customReplacement} */
+function redactText(text,opts={}){
+  const lang=opts.lang||"en", mode=opts.mode||"partial";
+  const manual=opts.manual||{};
+  const unmasked=new Set(manual.unmasked||[]);
+  const disabled=new Set(opts.disabledKinds||[]);
+  const ranges=ignoreRanges(text,opts.ignoreList||[]);
+  const modelHits=(opts.modelHits||[]).map(h=>
+    ({...h,text:text.slice(h.start,h.end),src:"guard"}));
+  /* Entity propagation: if the model tags a name/address once, mask every
+     exact repeat too (the model often scores a repeat below threshold,
+     e.g. the second 李四）. ASCII entities need word boundaries. */
+  const propagated=[];
+  for(const h of modelHits){
+    if(h.kind!=="person"&&h.kind!=="address") continue;
+    const entity=h.text.trim();
+    if(entity.length<(h.kind==="person"?2:4)) continue;
+    let at=0;
+    for(;;){
+      const i=text.indexOf(entity,at);
+      if(i<0) break;
+      at=i+1;
+      if(i===h.start) continue;
+      if(/^[A-Za-z]/.test(entity)&&/[A-Za-z]/.test(text[i-1]||"")) continue;
+      if(/[A-Za-z]$/.test(entity)&&/[A-Za-z]/.test(text[i+entity.length]||"")) continue;
+      propagated.push({kind:h.kind,start:i,end:i+entity.length,
+        text:entity,src:"guard",propagated:true});
+    }
+  }
+  const structured=[...regexHits(text),...modelHits,...propagated];
+  /* A custom word that overlaps a structured hit (e.g. part of a phone
+     number) expands to the union, like manual spans, so the remainder of
+     the structured entity is never left exposed. */
+  const customs=customHits(text,opts.customWords||[]).map(h=>{
+    let {start,end}=h;
+    for(const o of structured) if(start<o.end&&o.start<end){
+      start=Math.min(start,o.start); end=Math.max(end,o.end);
+    }
+    return {...h,start,end,text:text.slice(start,end)};
+  });
+  let auto=[...structured,...customs];
+  auto=auto.filter(h=>!disabled.has(h.kind));
+  auto=auto.filter(h=>!ranges.some(([s,e])=>h.start>=s&&h.end<=e));
+  auto=auto.filter(h=>!unmasked.has(hitKey(h)));
+  const unmaskedSpans=manual.unmaskedSpans||[];
+  if(unmaskedSpans.length)
+    auto=auto.filter(h=>!unmaskedSpans.some(sp=>h.start<sp.end&&sp.start<h.end));
+  auto=auto.map(h=>{
+    const k=hitKey(h);
+    const kind=(manual.kindOverride||{})[k]||h.kind;
+    const m=(manual.modeOverride||{})[k]||null;
+    return {...h,kind,modeOverride:m,origKind:h.kind};
+  });
+  /* Manual spans expand to the union of any auto hits they overlap, so
+     selecting part of an already-detected entity never re-exposes the rest. */
+  const manualSpans=(manual.manualSpans||[]).map(sp=>{
+    let {start,end}=sp;
+    for(const h of auto) if(start<h.end&&h.start<end){
+      start=Math.min(start,h.start); end=Math.max(end,h.end);
+    }
+    const k=start+":"+end+":"+(sp.kind||"manual")+":manual";
+    return {kind:(manual.kindOverride||{})[k]||sp.kind||"manual",
+      start,end,text:text.slice(start,end),src:"manual",
+      modeOverride:(manual.modeOverride||{})[k]||sp.mode||null,
+      origKind:sp.kind||"manual",manualId:sp.id||k};
+  });
+  const hits=mergeHits([...auto,...manualSpans]);
+  /* Anon mapping: first-appearance order, per anon group, memory-only
+     (rebuilt every render, destroyed with the task on clear). */
+  const counters={}, seen={};
+  for(const h of hits){
+    h.effectiveMode=h.modeOverride||mode;
+    if(h.effectiveMode!=="anon") continue;
+    const meta=KINDS[h.kind]||KINDS.custom;
+    const group=meta.anonGroup||h.kind;
+    const key=group+"\u0000"+normalizeEntity(h);
+    if(!(key in seen)){
+      counters[group]=(counters[group]||0)+1;
+      seen[key]=counters[group];
+    }
+    const code=anonCode(seen[key],!!meta.letters);
+    const label=lang==="zh"?meta.anonZh:meta.anonEn;
+    h.masked="["+label+(lang==="zh"?"":" ")+code+"]";
+  }
+  for(const h of hits){
+    if(h.masked!=null) continue;
+    if(h.effectiveMode==="full"){
+      const label=kindLabel(h.kind,lang);
+      h.masked=opts.customReplacement
+        ? opts.customReplacement.replace(/\{kind\}/g,label)
+        : "["+label+"]";
+    }else{
+      h.masked=partialMask(h,lang);
+    }
+  }
+  let clean="",pos=0;
+  for(const h of hits){ clean+=text.slice(pos,h.start)+h.masked; pos=h.end; }
+  clean+=text.slice(pos);
+  return {clean,hits};
+}
+
+/* --- Model span validation (offset-aligner hardening) ---
+   A span is dropped, never emitted corrupt, when its aligned text does not
+   plausibly match its kind: partial IPs ("19"), date fragments ("20"),
+   flight codes, mid-token fragments of structured entities, plain calendar
+   dates without birth context, punctuation-only spans. Secret/account
+   fragments are expanded to the full token instead (dropping them would
+   leak the remainder). Returns adjusted {kind,start,end} or null. */
+const FLIGHT_RE=/^[A-Z]{2}\d{3,4}[A-Z]?$/;
+function validateModelSpan(text,span){
+  let {kind,start,end}=span;
+  if(!(start>=0&&end>start&&end<=text.length)) return null;
+  while(start<end&&/[\s，。；：、,.!?'"()\[\]{}<>《》“”‘’]/.test(text[start])) start++;
+  while(end>start&&/[\s，。；：、,.!?'"()\[\]{}<>《》“”‘’]/.test(text[end-1])) end--;
+  if(end<=start) return null;
+  const raw=text.slice(start,end), trimmed=raw.trim();
+  if(!trimmed||/^[^\p{L}\p{N}]+$/u.test(trimmed)) return null;
+  if(FLIGHT_RE.test(trimmed)) return null;
+  const before=start>0?text[start-1]:"", after=end<text.length?text[end]:"";
+  const midToken=/[A-Za-z0-9]/.test(before)&&/[A-Za-z0-9]/.test(raw[0])
+              ||/[A-Za-z0-9]/.test(after)&&/[A-Za-z0-9]/.test(raw[raw.length-1]);
+  switch(kind){
+    case "ip": {
+      const v4=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(trimmed)
+        &&trimmed.split(".").every(o=>+o<=255);
+      const v6=trimmed.includes(":")&&/^[0-9A-Fa-f:]+$/.test(trimmed)
+        &&(trimmed.includes("::")||trimmed.split(":").length>=6);
+      return (v4||v6)&&!midToken?{kind,start,end}:null;
+    }
+    case "email":
+      return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)&&!midToken
+        ?{kind,start,end}:null;
+    case "usphone": case "mobile": case "intlphone": {
+      const d=digitsOf(trimmed);
+      if(!(d.length>=7&&d.length<=15&&/^[+\d][\d\s().-]*$/.test(trimmed)&&!midToken))
+        return null;
+      /* Reclassify by shape so category toggles match the regex kinds:
+         a CN mobile found by the model is "mobile", not "usphone". */
+      let k="usphone";
+      if(/^1[3-9]\d{9}$/.test(d)||/^86\d{11}$/.test(d)) k="mobile";
+      else if(/^(?:852|886)\d+$/.test(d)||trimmed.startsWith("+")) k="intlphone";
+      else if(/^0\d{2,3}[- ]/.test(trimmed)) k="landline";
+      return {kind:k,start,end};
+    }
+    case "bank": {
+      const d=digitsOf(trimmed);
+      return d.length>=13&&d.length<=19&&!midToken?{kind,start,end}:null;
+    }
+    case "date": {
+      const dateShape=/\d{4}\s*[-/年]\s*\d{1,2}\s*[-/月]\s*\d{1,2}\s*日?/.test(trimmed)
+        ||/\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(trimmed);
+      if(!dateShape) return null;
+      const ctx=text.slice(Math.max(0,start-14),start)+text.slice(end,end+8);
+      if(!/(?:生日|出生|DOB|date of birth|born)/i.test(ctx)) return null;
+      return {kind,start,end};
+    }
+    case "person": {
+      if(/\d/.test(trimmed)||trimmed.length<2||trimmed.length>40) return null;
+      if(/^(?:微信|支付宝|银行|中国|北京|上海|先生|女士|老师|客服)$/.test(trimmed)) return null;
+      return {kind,start,end};
+    }
+    case "address": {
+      if(trimmed.length<4||trimmed.length>120) return null;
+      if(/^\d+$/.test(trimmed)) return null;
+      if(/^\d{4}\s*[-/年]/.test(trimmed)) return null;
+      return {kind,start,end};
+    }
+    case "secret": case "account": {
+      if(/\s/.test(trimmed)||trimmed.length<3) return null;
+      if(isPlaceholder(trimmed)) return null;
+      let s=start,e=end;
+      while(s>0&&/[A-Za-z0-9._~+\/-]/.test(text[s-1])) s--;
+      while(e<text.length&&/[A-Za-z0-9._~+\/-]/.test(text[e])) e++;
+      while(e<text.length&&text[e]==="="&&e<end+2) e++; /* base64 padding */
+      return {kind,start:s,end:e};
+    }
+    default:
+      return trimmed.length<=120?{kind,start,end}:null;
+  }
+}
+
+/* Align tokenizer surfaces to char offsets. Returns [{start,end,ok}];
+   ok=false means the surface could not be located plausibly (not found in
+   the search window, or the skipped gap contains letters/digits the token
+   should have covered). Spans containing a !ok token are dropped upstream
+   instead of emitting a corrupt mask. */
+function alignTokens(text,tokens){
+  const norm=s=>s.normalize("NFKC").toLowerCase();
+  const out=[]; let pos=0;
+  for(const tok of tokens){
+    let surface=tok.replace(/▁/g," ").replace(/^##/,"");
+    if(surface.startsWith(" ")) surface=surface.slice(1);
+    if(!surface){ out.push({start:pos,end:pos,ok:true}); continue; }
+    if(surface==="[UNK]"){
+      const end=Math.min(pos+1,text.length);
+      out.push({start:pos,end,ok:end>pos}); pos=end; continue;
+    }
+    let found=null;
+    for(const len of [surface.length,surface.length+1,surface.length-1]){
+      if(len<1) continue;
+      for(let i=pos;i<text.length&&i<pos+9;i++){
+        if(i+len>text.length) continue;
+        if(norm(text.slice(i,i+len))===norm(surface)){ found=[i,i+len]; break; }
+      }
+      if(found) break;
+    }
+    if(!found){ out.push({start:pos,end:pos,ok:false}); continue; }
+    const gap=text.slice(pos,found[0]);
+    const ok=!/[\p{L}\p{N}]/u.test(gap);
+    out.push({start:found[0],end:found[1],ok});
+    pos=found[1];
+  }
+  return out;
+}
+/* ===== end detection engine ===== */
+
+
+/* ===== PasteArk UI + task state machine =====
+   States: idle / detecting / complete / partial / failed.
+   Core safety rule (P0-1 fix): the clipboard is NEVER written from a
+   regex-only intermediate result. Auto-copy happens exactly once, only
+   when the model scan for the CURRENT task has finished, the input is
+   unchanged, the window is focused and the task is <15s old. If the model
+   is still loading the task stays in "detecting"; if loading failed it
+   goes to "partial" and never auto-copies.
+   Documented choices:
+   - Manual copy during detecting: inline confirm ("检测未完成，仍要复制？").
+   - Switching mask mode / language / settings / manual edits updates the
+     preview only; it does NOT re-copy (no clipboard surprises). Status
+     says the preview changed and to tap copy.
+   - Re-detect keeps manual corrections; editing the input resets them
+     (offsets would be meaningless). Clear wipes input, result, manual
+     edits, ignore list and undo history; it does not touch the clipboard.
+   - UI prefs (language, auto-copy, mask mode) persist in localStorage.
+     Detection settings are session-only unless "remember" is checked. */
+const STR={
+  en:{
+    title:"PasteArk — Copy anything, paste it masked",
+    tagline:"Copy anything, paste it masked.",
+    sub:"Detection runs on your device and your text is never uploaded. The local model downloads on first load.",
+    placeholder:"Paste text here…",
+    inputLabel:"Text to mask",
+    sample:"Try a sample",
+    autoCopy:"Auto-copy when done",
+    modePartial:"Partial", modeFull:"Full", modeAnon:"Anonymous codes",
+    redetect:"Re-detect", clear:"Clear", settings:"Settings",
+    copy:"Copy masked result",
+    copyDetecting:"Detecting… don't copy yet",
+    copied:"Copied ✓",
+    copyHintAuto:"Auto-copy is on: the result is copied only after detection fully finishes.",
+    copyHintManual:"Auto-copy is off: tap the button to copy the masked result.",
+    copyConfirmText:"Detection is not finished — names and addresses may not be masked yet. Copy anyway?",
+    copyConfirmYes:"Copy anyway", copyConfirmNo:"Wait",
+    masked:n=>n+" masked",
+    noneReady:"No known sensitive info detected — please review before sharing.",
+    nonePending:"Nothing found yet — the local model is still re-checking names & addresses.",
+    nonePartial:"No known sensitive info detected by rules, but detection is limited — please review before sharing.",
+    statusDetecting:"Detecting… don't paste yet",
+    statusDetectingScan:"Instant rules are shown; the local model is re-checking names & addresses.",
+    statusDetectingDownload:p=>"Waiting for the local model to download"+(p!=null?" ("+p+"%)":"")+"…",
+    statusDetectingInit:"Waiting for the local model to initialize…",
+    statusDoneCopied:"Done — masked result copied",
+    statusReady:"Ready — tap to copy",
+    statusReadyBlur:"Detection finished while this window was not focused, so nothing was copied automatically.",
+    statusReadyOld:"Detection took a while, so nothing was copied automatically.",
+    statusReadyBlocked:"Automatic copy was blocked by the browser.",
+    statusReadyAutoOff:"Auto-copy is off.",
+    statusPreviewUpdated:"Preview updated — tap to copy the new version",
+    statusPartial:"Limited detection — review before copying",
+    statusPartialSub:"The local model is unavailable, so names and addresses may be missed. Check the result, then copy manually.",
+    statusPartialScanSub:"The local model scan failed, so names and addresses may be missed. Check the result, then copy manually.",
+    statusFailed:"Detection failed — review before copying",
+    statusFailedSub:"Something went wrong while detecting. The preview may be incomplete.",
+    toastDoneCopied:"Done — masked result copied",
+    toastCopied:"Copied ✓",
+    toastCopiedPartial:"Copied — detection was limited, please review",
+    toastCopiedDetecting:"Copied before detection finished — please review",
+    toastBlocked:"Copy blocked — select the result manually",
+    toastSelectFirst:"Select some text in the original view first",
+    modelDownloading:p=>"Downloading local model…"+(p!=null?" "+p+"%":""),
+    modelInitializing:"Initializing local model…",
+    modelReady:"Local model ready ✓",
+    modelFailed:"Local model unavailable — rules only",
+    modelRetry:"Retry model",
+    viewResult:"Result", viewOriginal:"Original",
+    maskSelection:"Mask selection",
+    undo:"Undo", redo:"Redo",
+    popUnmask:"Unmask this", popKind:"Kind", popMode:"Mask mode",
+    popModeFollow:"Follow global", popClose:"Close",
+    popTitle:k=>"Masked as: "+k,
+    settingsNote:"Changes apply to the preview immediately and never re-copy automatically.",
+    categories:"Detect these kinds",
+    customWords:"Custom sensitive words",
+    customWordsHint:"(one per line, exact match — these words may themselves be sensitive)",
+    ignoreList:"Session ignore list",
+    ignoreListHint:"(one per line, exact strings that are never masked; cleared by Clear)",
+    customReplacement:"Custom replacement for Full mode",
+    customReplacementHint:"(optional; {kind} inserts the kind name, e.g. [{kind}])",
+    rememberSettings:"Remember settings on this device",
+    rememberWarning:"Off by default: settings live only for this session. If you turn this on, custom words and the ignore list are stored in this browser's local storage.",
+    restoreDefaults:"Restore defaults",
+    modelInfoTitle:"About the local model",
+    modelInfoWhat:"AstrLink Guard (by QuantumNous, Apache-2.0), an int8 model of about 39 MB that runs in your browser. With the runtime, the first load downloads about 54 MB in total.",
+    modelInfoCap1:"Finds names and addresses that rules cannot see",
+    modelInfoCap2:"Also helps with accounts, secrets and IPs in context",
+    modelInfoCap3:"Works together with the instant rules (phones, ID numbers, codes, tokens…)",
+    modelInfoData:"Data flow: your text never leaves this device. On first load the page downloads the runtime from jsdelivr and the model files from Hugging Face; those servers see your IP address and browser, not your text.",
+    modelInfoOffline:"After the first load the model is cached in the browser, so later visits can work offline. If the model cannot load, PasteArk falls back to rules only and says so.",
+    footer:"Text stays on your device · Model downloads on first load · Open Build @ Merry Shipmas",
+    sampleText:"Hi, I'm Jane Miller at 428 Maple Street, Springfield. Call me at +1 415-555-0132, SSN 123-45-6789, card 4111 1111 1111 1111, email jane@example.com, passport No. C12345678. Your verification code is 483926. Order 123456789012345678 is not an ID — leave it alone.",
+  },
+  zh:{
+    title:"PasteArk 粘贴方舟 — 复制任何文字，粘贴出去已脱敏",
+    tagline:"复制任何文字，粘贴出去已脱敏。",
+    sub:"检测在本机进行，文字不上传。本地模型首次加载时需要联网下载。",
+    placeholder:"把文字粘贴到这里…",
+    inputLabel:"要脱敏的文字",
+    sample:"填入示例",
+    autoCopy:"完成后自动复制",
+    modePartial:"部分遮盖", modeFull:"完全遮盖", modeAnon:"匿名代号",
+    redetect:"重新检测", clear:"清空", settings:"设置",
+    copy:"复制脱敏结果",
+    copyDetecting:"检测中…暂勿复制",
+    copied:"已复制 ✓",
+    copyHintAuto:"自动复制已开启：只有检测全部完成后才会复制结果。",
+    copyHintManual:"自动复制已关闭：点按钮复制脱敏结果。",
+    copyConfirmText:"检测未完成，人名/地址可能还没遮住。仍要复制？",
+    copyConfirmYes:"仍要复制", copyConfirmNo:"等检测完",
+    masked:n=>"已脱敏 "+n+" 处",
+    noneReady:"未检测到已知敏感信息，请检查后分享。",
+    nonePending:"暂未发现，本地模型正在复查人名/地址。",
+    nonePartial:"规则未检测到已知敏感信息，但检测不完整，请检查后分享。",
+    statusDetecting:"检测中…暂勿粘贴",
+    statusDetectingScan:"已显示即时规则结果，本地模型正在复查人名/地址。",
+    statusDetectingDownload:p=>"等待本地模型下载"+(p!=null?"（"+p+"%）":"")+"…",
+    statusDetectingInit:"等待本地模型初始化…",
+    statusDoneCopied:"脱敏完成，已复制",
+    statusReady:"已完成，点复制",
+    statusReadyBlur:"检测完成时窗口不在前台，没有自动复制。",
+    statusReadyOld:"检测耗时较久，没有自动复制。",
+    statusReadyBlocked:"自动复制被浏览器拦了。",
+    statusReadyAutoOff:"自动复制已关闭。",
+    statusPreviewUpdated:"预览已更新，点复制新版",
+    statusPartial:"检测不完整，复制前请检查",
+    statusPartialSub:"本地模型不可用，人名/地址可能漏检。请检查结果后手动复制。",
+    statusPartialScanSub:"本地模型扫描失败，人名/地址可能漏检。请检查结果后手动复制。",
+    statusFailed:"检测失败，复制前请检查",
+    statusFailedSub:"检测时出了问题，预览可能不完整。",
+    toastDoneCopied:"脱敏完成，已复制",
+    toastCopied:"已复制 ✓",
+    toastCopiedPartial:"已复制（检测不完整，请检查）",
+    toastCopiedDetecting:"已在检测完成前复制，请检查",
+    toastBlocked:"复制被浏览器拦了，请手动选中结果复制",
+    toastSelectFirst:"先在原文视图里选中一段文字",
+    modelDownloading:p=>"下载本地模型…"+(p!=null?" "+p+"%":""),
+    modelInitializing:"初始化本地模型…",
+    modelReady:"本地模型就绪 ✓",
+    modelFailed:"本地模型不可用，仅规则",
+    modelRetry:"重试模型",
+    viewResult:"结果", viewOriginal:"原文",
+    maskSelection:"脱敏所选",
+    undo:"撤销", redo:"重做",
+    popUnmask:"取消脱敏", popKind:"类型", popMode:"遮盖方式",
+    popModeFollow:"跟随全局", popClose:"关闭",
+    popTitle:k=>"已按「"+k+"」脱敏",
+    settingsNote:"修改立即反映到预览，但不会自动重新复制。",
+    categories:"检测这些类型",
+    customWords:"自定义敏感词",
+    customWordsHint:"（一行一个，精确匹配；这些词本身可能就是敏感信息）",
+    ignoreList:"本次忽略列表",
+    ignoreListHint:"（一行一个，精确匹配的字符串永不脱敏；点「清空」会一并清掉）",
+    customReplacement:"完全遮盖的自定义替换文字",
+    customReplacementHint:"（可选；{kind} 会替换成类型名，如 [{kind}]）",
+    rememberSettings:"记住设置（保存在本机浏览器）",
+    rememberWarning:"默认关闭：设置只在本次会话有效。开启后，自定义词和忽略列表会存进本浏览器的本地存储。",
+    restoreDefaults:"恢复默认",
+    modelInfoTitle:"关于本地模型",
+    modelInfoWhat:"AstrLink Guard（QuantumNous 出品，Apache-2.0），约 39MB 的 int8 模型，在你的浏览器里运行。加上运行时，首次加载共需下载约 54MB。",
+    modelInfoCap1:"识别规则看不见的人名和地址",
+    modelInfoCap2:"辅助识别上下文里的账号、密钥、IP",
+    modelInfoCap3:"与即时规则配合（手机号、身份证、验证码、令牌等）",
+    modelInfoData:"数据流向：你的文字不离开这台设备。首次加载时页面会从 jsdelivr 下载运行时、从 Hugging Face 下载模型文件；这些服务器能看到你的 IP 和浏览器信息，看不到你的文字。",
+    modelInfoOffline:"首次加载后模型会缓存在浏览器里，之后可以离线使用。模型加载失败时，PasteArk 会退回仅规则模式并明确提示。",
+    footer:"文字不离开设备 · 模型首次加载需联网下载 · Open Build @ Merry Shipmas",
+    sampleText:"收件人李小明，身份证 110101199003078881，电话 13812345678，银行卡 6222021234567890128，车牌京A12345，邮箱 test@example.com，地址北京市海淀区中关村大街27号院3号楼502室。您的验证码为 483926，取件码：8-5-1234。订单号 123456789012345678 不是身份证，不该被误杀。",
+  },
+};
+const $=id=>document.getElementById(id);
+const t=()=>STR[lang];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---- persisted UI prefs + session settings ---- */
+let lang=(navigator.language||"").toLowerCase().startsWith("zh")?"zh":"en";
+let autoCopy=true, maskMode="partial";
+try{
+  const ui=JSON.parse(localStorage.getItem("pasteark-ui-v1")||"null");
+  if(ui){
+    if(ui.lang==="en"||ui.lang==="zh") lang=ui.lang;
+    if(typeof ui.autoCopy==="boolean") autoCopy=ui.autoCopy;
+    if(["partial","full","anon"].includes(ui.mode)) maskMode=ui.mode;
+  }else{
+    const legacy=localStorage.getItem("pasteark-lang");
+    if(legacy==="en"||legacy==="zh") lang=legacy;
+  }
+}catch(e){}
+function persistUI(){
+  try{
+    localStorage.setItem("pasteark-ui-v1",JSON.stringify({lang,autoCopy,mode:maskMode,theme:(document.documentElement.dataset.theme||"system")}));
+    localStorage.setItem("pasteark-lang",lang);
+  }catch(e){}
+}
+const defaultSettings=()=>({disabledKinds:[],customWords:[],ignoreList:[],
+  customReplacement:"",remember:false});
+let settings=defaultSettings();
+try{
+  const saved=JSON.parse(localStorage.getItem("pasteark-settings-v1")||"null");
+  if(saved){ settings={...defaultSettings(),...saved,remember:true}; }
+}catch(e){}
+function persistSettings(){
+  try{
+    if(settings.remember){
+      const {remember,...rest}=settings;
+      localStorage.setItem("pasteark-settings-v1",JSON.stringify(rest));
+    }else{
+      localStorage.removeItem("pasteark-settings-v1");
+    }
+  }catch(e){}
+}
+
+/* ---- task state ---- */
+const AUTO_COPY_MAX_AGE_MS=window.__PASTEARK_TEST_AUTOCOPY_MAX_AGE_MS||15000;
+let taskSeq=0;
+let task={id:0,input:"",startedAt:0,state:"idle",modelHits:[],copied:false,autoCopied:false,
+  readyReason:null,scanFailed:false};
+let cleanText="", currentHits=[], previewUpdated=false, lastCopiedClean=null;
+let manualState={unmasked:[],unmaskedSpans:[],kindOverride:{},modeOverride:{},manualSpans:[]};
+let undoStack=[], redoStack=[], manualSeq=0;
+let scanTimer=null, toastTimer=null, popHit=null;
+let windowFocused=document.hasFocus();
+window.addEventListener("focus",()=>{windowFocused=true;});
+window.addEventListener("blur",()=>{windowFocused=false;});
+
+function showToast(msg,ms=2600){
+  const el=$("toast");
+  el.textContent=msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),ms);
+}
+
+function paintStatus(){
+  const box=$("taskStatus");
+  box.dataset.state=task.state;
+  let icon="",text="",sub="";
+  if(task.state==="detecting"){
+    icon="loader"; text=t().statusDetecting;
+    sub=modelPhase==="downloading"?t().statusDetectingDownload(modelPct)
+      :modelPhase==="initializing"?t().statusDetectingInit
+      :t().statusDetectingScan;
+  }else if(task.state==="complete"){
+    icon="check-circle";
+    if(task.readyReason){
+      text=t().statusReady;
+      sub={blur:t().statusReadyBlur,old:t().statusReadyOld,
+        blocked:t().statusReadyBlocked,autoOff:t().statusReadyAutoOff}[task.readyReason]||"";
+    }else if(previewUpdated){
+      text=t().statusPreviewUpdated;
+    }else if(task.copied){
+      text=t().statusDoneCopied;
+    }else{
+      text=t().statusReady; sub=t().statusReadyAutoOff;
+    }
+  }else if(task.state==="partial"){
+    icon="alert"; text=t().statusPartial;
+    sub=task.scanFailed?t().statusPartialScanSub:t().statusPartialSub;
+    if(previewUpdated) sub+=" "+t().statusPreviewUpdated;
+  }else if(task.state==="failed"){
+    icon="x-circle"; text=t().statusFailed; sub=t().statusFailedSub;
+  }
+  $("taskStatusIcon").innerHTML=icon?iconUse(icon,icon==="loader"?"spin":""):"";
+  $("taskStatusText").textContent=text;
+  $("taskStatusSub").textContent=sub;
+  $("copyLabel").textContent=task.state==="detecting"?t().copyDetecting:t().copy;
+  $("toolbar").dataset.state=task.state;
+  $("barStatusText").textContent={detecting:t().barDetecting,complete:t().barComplete,partial:t().barPartial,failed:t().barFailed}[task.state]||"";
+  $("copyHint").textContent=autoCopy?t().copyHintAuto:t().copyHintManual;
+}
+
+function render(){
+  const text=$("in").value;
+  if(task.state==="idle"||!text.trim()){
+    $("resultCard").hidden=true;
+    cleanText=""; currentHits=[];
+    syncUI();
+    return;
+  }
+  $("resultCard").hidden=false;
+  let result;
+  try{
+    result=redactText(text,{lang,mode:maskMode,modelHits:task.modelHits,
+      customWords:settings.customWords,ignoreList:settings.ignoreList,
+      disabledKinds:settings.disabledKinds,manual:manualState,
+      customReplacement:settings.customReplacement||null});
+  }catch(e){
+    task.state="failed";
+    result={clean:text,hits:[]};
+  }
+  cleanText=result.clean; currentHits=result.hits;
+  let html="",pos=0;
+  result.hits.forEach((h,i)=>{
+    html+=esc(text.slice(pos,h.start))
+      +'<mark tabindex="0" role="button" data-idx="'+i+'" data-kind="'+h.kind
+      +'" data-group="'+groupOf(h.kind)+'" aria-label="'
+      +esc(kindLabel(h.kind,lang))+'">'+esc(h.masked)+"</mark>";
+    pos=h.end;
+  });
+  $("out").innerHTML=html+esc(text.slice(pos));
+  if($("origView").textContent!==text) $("origView").textContent=text;
+  if(result.hits.length){
+    const by={};
+    result.hits.forEach(h=>{by[h.kind]=(by[h.kind]||0)+1;});
+    $("stats").innerHTML="<b>"+esc(t().masked(result.hits.length))+"</b>"
+      +Object.entries(by).map(([k,v])=>'<button type="button" class="chip" data-kind="'+k
+        +'" title="'+esc(t().chipTitle)+'"><span class="cdot" data-group="'+groupOf(k)
+        +'"></span>'+esc(kindLabel(k,lang))+" ×"+v+"</button>").join("");
+  }else{
+    $("stats").textContent=task.state==="complete"?t().noneReady
+      :task.state==="partial"||task.state==="failed"?t().nonePartial
+      :t().nonePending;
+  }
+  $("undoBtn").disabled=!undoStack.length;
+  $("redoBtn").disabled=!redoStack.length;
+  paintStatus();
+  syncUI();
+}
+
+function resetManual(){
+  manualState={unmasked:[],unmaskedSpans:[],kindOverride:{},modeOverride:{},manualSpans:[]};
+  undoStack=[]; redoStack=[]; popHit=null;
+  $("spanPopover").hidden=true;
+}
+
+function startTask(opts={}){
+  const input=$("in").value;
+  clearTimeout(scanTimer);
+  $("copyConfirm").hidden=true;
+  if(!opts.preserveManual) resetManual();
+  task={id:++taskSeq,input,startedAt:Date.now(),
+    state:!input.trim()?"idle":(modelPhase==="failed"?"partial":"detecting"),
+    modelHits:[],copied:false,autoCopied:false,readyReason:null,scanFailed:false};
+  previewUpdated=false;
+  render();
+  if(task.state==="detecting"&&modelPhase==="ready") scheduleScan(task);
+  /* downloading/initializing: loadModel completion scans the current task;
+     failure flips it to partial. */
+}
+
+function scheduleScan(forTask){
+  clearTimeout(scanTimer);
+  scanTimer=setTimeout(()=>runScan(forTask),250);
+}
+async function runScan(forTask){
+  if(forTask.id!==task.id||task.state!=="detecting") return;
+  let hits;
+  try{
+    hits=await guardScan(forTask.input);
+  }catch(e){
+    if(forTask.id!==task.id||$("in").value!==forTask.input) return;
+    task.state="partial"; task.scanFailed=true;
+    render();
+    return;
+  }
+  /* Stale protection: a newer task or edited input discards this result. */
+  if(forTask.id!==task.id||$("in").value!==forTask.input) return;
+  task.modelHits=hits;
+  task.state="complete";
+  render();
+  maybeAutoCopy(forTask);
+}
+
+async function writeClipboard(textToCopy){
+  await navigator.clipboard.writeText(textToCopy);
+}
+async function maybeAutoCopy(forTask){
+  if(forTask.autoCopied) return;
+  if(!autoCopy){ task.readyReason="autoOff"; render(); return; }
+  if(!windowFocused||!document.hasFocus()){ task.readyReason="blur"; render(); return; }
+  if(Date.now()-forTask.startedAt>AUTO_COPY_MAX_AGE_MS){ task.readyReason="old"; render(); return; }
+  if(forTask.id!==task.id||$("in").value!==forTask.input) return;
+  const snapshot=cleanText;
+  try{
+    await writeClipboard(snapshot);
+  }catch(e){
+    if(forTask.id===task.id){ task.readyReason="blocked"; render(); }
+    showToast(t().toastBlocked,4000);
+    return;
+  }
+  if(forTask.id!==task.id) return; /* write already landed; don't claim it */
+  task.copied=true; task.autoCopied=true; task.readyReason=null; previewUpdated=false;
+  lastCopiedClean=snapshot;
+  render();
+  showToast(t().toastDoneCopied);
+}
+
+async function doManualCopy(warning){
+  render(); /* preview and clipboard must be identical */
+  const snapshot=cleanText, forTask=task;
+  try{
+    await writeClipboard(snapshot);
+  }catch(e){
+    showToast(t().toastBlocked,4000);
+    return;
+  }
+  if(forTask.id===task.id){
+    task.copied=true; task.readyReason=null; previewUpdated=false;
+    lastCopiedClean=snapshot;
+    render();
+  }
+  $("copyLabel").textContent=t().copied;
+  setTimeout(()=>paintStatus(),1500);
+  showToast(warning==="partial"||warning==="failed"?t().toastCopiedPartial
+    :warning==="detecting"?t().toastCopiedDetecting:t().toastCopied);
+}
+$("copy").addEventListener("click",()=>{
+  if(task.state==="idle") return;
+  if(task.state==="detecting"||task.state==="failed"){
+    $("copyConfirm").hidden=false;
+    $("copyConfirmYes").focus();
+    return;
+  }
+  doManualCopy(task.state==="partial"?"partial":null);
+});
+$("copyConfirmYes").addEventListener("click",()=>{
+  $("copyConfirm").hidden=true;
+  doManualCopy(task.state==="failed"?"failed":"detecting");
+});
+$("copyConfirmNo").addEventListener("click",()=>{ $("copyConfirm").hidden=true; });
+
+function showResult(){
+  const card=$("resultCard");
+  if(card.hidden) return;
+  if(innerWidth<1024){
+    const r=card.getBoundingClientRect();
+    if(r.top<0||r.top>innerHeight*.45)
+      card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches
+        ?"auto":"smooth",block:"start"});
+  }
+  card.classList.add("flash");
+  setTimeout(()=>card.classList.remove("flash"),1600);
+}
+$("in").addEventListener("input",()=>startTask());
+$("in").addEventListener("paste",()=>setTimeout(showResult,60));
+function clearAll(){
+  clearTimeout(scanTimer);
+  $("in").value="";
+  settings.ignoreList=[];
+  $("ignoreList").value="";
+  persistSettings();
+  lastCopiedClean=null;
+  startTask(); /* new task id also wipes anon map + restore box via syncUI */
+  $("in").focus();
+}
+$("clearBtn").addEventListener("click",clearAll);
+$("clearBtn2").addEventListener("click",clearAll);
+$("redetectBtn").addEventListener("click",()=>{
+  if($("in").value.trim()) startTask({preserveManual:true});
+});
+$("autoCopyToggle").addEventListener("change",e=>{
+  autoCopy=e.target.checked;
+  persistUI();
+  /* Toggling on does not retroactively copy; it just clears the
+     "auto-copy is off" explanation. */
+  if(autoCopy&&task.readyReason==="autoOff") task.readyReason=null;
+  paintStatus();
+});
+document.querySelectorAll('input[name="maskMode"]').forEach(r=>{
+  r.addEventListener("change",()=>{
+    if(!r.checked) return;
+    maskMode=r.value;
+    persistUI();
+    if(task.state==="complete"||task.state==="partial") previewUpdated=true;
+    render(); /* mode switch never re-copies */
+  });
+});
+document.querySelectorAll('input[name="viewMode"]').forEach(r=>{
+  r.addEventListener("change",()=>{
+    const orig=r.value==="original"&&r.checked;
+    $("origView").hidden=!orig;
+    $("out").hidden=orig;
+    $("origHint").hidden=!orig;
+  });
+});
+
+/* ---- manual correction ---- */
+function snapshotManual(){ return JSON.stringify(manualState); }
+function pushUndo(){
+  undoStack.push(snapshotManual());
+  if(undoStack.length>50) undoStack.shift();
+  redoStack=[];
+}
+function manualChanged(){
+  if(task.state==="complete"||task.state==="partial") previewUpdated=true;
+  render();
+}
+function undo(){
+  if(!undoStack.length) return;
+  redoStack.push(snapshotManual());
+  manualState=JSON.parse(undoStack.pop());
+  $("spanPopover").hidden=true; popHit=null;
+  manualChanged();
+}
+function redo(){
+  if(!redoStack.length) return;
+  undoStack.push(snapshotManual());
+  manualState=JSON.parse(redoStack.pop());
+  $("spanPopover").hidden=true; popHit=null;
+  manualChanged();
+}
+$("undoBtn").addEventListener("click",undo);
+$("redoBtn").addEventListener("click",redo);
+document.addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="textarea"||tag==="input"||tag==="select"||e.target.isContentEditable) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){
+    e.preventDefault();
+    if(e.shiftKey) redo(); else undo();
+  }
+});
+const popKeyOf=h=>h.src==="manual"?h.manualId
+  :h.start+":"+h.end+":"+h.origKind+":"+h.src;
+function openPopover(hit){
+  popHit=hit; popIdx=currentHits.indexOf(hit);
+  $("popTitle").textContent=t().popTitle(kindLabel(hit.kind,lang));
+  const kindSel=$("popKind");
+  kindSel.innerHTML=KIND_ORDER.map(k=>
+    '<option value="'+k+'"'+(k===hit.kind?" selected":"")+">"+esc(kindLabel(k,lang))+"</option>").join("");
+  $("popMode").value=hit.modeOverride||"";
+  $("spanPopover").hidden=false;
+  $("spanPopover").scrollIntoView({block:"nearest",
+    behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+$("out").addEventListener("click",e=>{
+  const mark=e.target.closest("mark[data-idx]");
+  if(!mark) return;
+  const hit=currentHits[+mark.dataset.idx];
+  if(hit) openPopover(hit);
+});
+$("out").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"&&e.key!==" ") return;
+  const mark=e.target.closest("mark[data-idx]");
+  if(!mark) return;
+  e.preventDefault();
+  const hit=currentHits[+mark.dataset.idx];
+  if(hit) openPopover(hit);
+});
+$("popClose").addEventListener("click",()=>{
+  $("spanPopover").hidden=true; popHit=null;
+  const mark=$("out").querySelector('mark[data-idx="'+popIdx+'"]');
+  if(mark) mark.focus();
+});
+$("popUnmask").addEventListener("click",()=>{
+  if(!popHit) return;
+  pushUndo();
+  if(popHit.src==="manual"){
+    manualState.manualSpans=manualState.manualSpans.filter(sp=>sp.id!==popHit.manualId);
+  }else{
+    manualState.unmasked.push(popKeyOf(popHit));
+    manualState.unmaskedSpans.push({start:popHit.start,end:popHit.end});
+  }
+  $("spanPopover").hidden=true; popHit=null;
+  manualChanged();
+});
+$("popKind").addEventListener("change",e=>{
+  if(!popHit) return;
+  pushUndo();
+  manualState.kindOverride[popKeyOf(popHit)]=e.target.value;
+  manualChanged();
+  const again=currentHits.find(h=>h.start===popHit.start&&h.end===popHit.end);
+  if(again) openPopover(again);
+});
+$("popMode").addEventListener("change",e=>{
+  if(!popHit) return;
+  pushUndo();
+  if(e.target.value) manualState.modeOverride[popKeyOf(popHit)]=e.target.value;
+  else delete manualState.modeOverride[popKeyOf(popHit)];
+  manualChanged();
+  const again=currentHits.find(h=>h.start===popHit.start&&h.end===popHit.end);
+  if(again) openPopover(again);
+});
+$("maskSelectionBtn").addEventListener("click",()=>{
+  const text=$("in").value;
+  let start=-1,end=-1;
+  const sel=window.getSelection();
+  if(sel&&sel.rangeCount&&!$("origView").hidden){
+    const range=sel.getRangeAt(0);
+    if($("origView").contains(range.startContainer)
+       &&range.startContainer.nodeType===3
+       &&range.endContainer===range.startContainer){
+      start=range.startOffset; end=range.endOffset;
+    }
+  }
+  if(start<0&&$("in").selectionStart!==$("in").selectionEnd){
+    start=$("in").selectionStart; end=$("in").selectionEnd;
+  }
+  if(start<0||end<=start||end>text.length){ showToast(t().toastSelectFirst); return; }
+  pushUndo();
+  manualState.manualSpans.push({id:"m"+(++manualSeq),start,end,kind:"manual"});
+  document.querySelector('input[name="viewMode"][value="result"]').checked=true;
+  $("origView").hidden=true; $("out").hidden=false; $("origHint").hidden=true;
+  manualChanged();
+});
+
+/* ---- settings panel ---- */
+function buildCategoryToggles(){
+  $("categoryToggles").innerHTML=KIND_ORDER.map(k=>
+    '<label><input type="checkbox" data-kind="'+k+'"'
+    +(settings.disabledKinds.includes(k)?"":" checked")+"> "+esc(kindLabel(k,lang))+"</label>").join("");
+  $("categoryToggles").querySelectorAll("input[data-kind]").forEach(cb=>{
+    cb.addEventListener("change",()=>{
+      const k=cb.dataset.kind;
+      settings.disabledKinds=cb.checked
+        ?settings.disabledKinds.filter(x=>x!==k)
+        :[...new Set([...settings.disabledKinds,k])];
+      settingsChanged();
+    });
+  });
+}
+function syncSettingsInputs(){
+  buildCategoryToggles();
+  $("customWords").value=settings.customWords.join("\n");
+  $("ignoreList").value=settings.ignoreList.join("\n");
+  $("customReplacement").value=settings.customReplacement;
+  $("rememberSettings").checked=settings.remember;
+}
+function settingsChanged(){
+  persistSettings();
+  if(task.state==="complete"||task.state==="partial") previewUpdated=true;
+  render(); /* settings changes never re-copy */
+}
+const parseLines=v=>v.split("\n").map(s=>s.trim()).filter(Boolean);
+$("customWords").addEventListener("input",e=>{
+  settings.customWords=parseLines(e.target.value); settingsChanged();
+});
+$("ignoreList").addEventListener("input",e=>{
+  settings.ignoreList=parseLines(e.target.value); settingsChanged();
+});
+$("customReplacement").addEventListener("input",e=>{
+  settings.customReplacement=e.target.value; settingsChanged();
+});
+$("rememberSettings").addEventListener("change",e=>{
+  settings.remember=e.target.checked;
+  persistSettings();
+});
+$("restoreDefaults").addEventListener("click",()=>{
+  settings=defaultSettings();
+  persistSettings();
+  syncSettingsInputs();
+  settingsChanged();
+});
+$("settingsBtn").addEventListener("click",()=>{
+  const panel=$("settingsPanel");
+  panel.hidden=!panel.hidden;
+  $("settingsBtn").setAttribute("aria-expanded",String(!panel.hidden));
+});
+
+/* ---- AstrLink Guard model layer ----
+   QuantumNous/astrlink-guard int8 ONNX (~39MB, Apache-2.0). Runtime from
+   jsdelivr (pinned versions), weights from Hugging Face, cached after
+   first load. NOTE: no SRI — dynamic module imports + WASM fetches cannot
+   carry integrity hashes here; versions are pinned instead. */
+const MODEL_BASE="https://huggingface.co/QuantumNous/astrlink-guard/resolve/main/int8/";
+const LABELS={private_person:"person",private_address:"address",private_date:"date",
+  account:"account",common_secret:"secret",email:"email",phone:"usphone",
+  payment_card:"bank",ip_address:"ip"};
+const ID2LABEL=["O","B-email","I-email","B-phone","I-phone","B-account","I-account",
+  "B-payment_card","I-payment_card","B-ip_address","I-ip_address","B-url","I-url",
+  "B-common_secret","I-common_secret","B-private_address","I-private_address",
+  "B-private_date","I-private_date","B-private_person","I-private_person"];
+let guard=null;
+let lastScanDebug=[];
+let modelPhase="downloading", modelPct=null, loadPromise=null;
+
+function paintModelPill(){
+  $("modelStatus").textContent=
+    modelPhase==="ready"?t().modelReady:
+    modelPhase==="failed"?t().modelFailed:
+    modelPhase==="initializing"?t().modelInitializing:
+    t().modelDownloading(modelPct);
+  $("modelPill").className="pill"+(modelPhase==="ready"?" ready"
+    :modelPhase==="failed"?" failed":"");
+  $("modelRetry").hidden=modelPhase!=="failed";
+  if(task.state==="detecting") paintStatus();
+}
+function setModelPhase(phase,pct=null){
+  modelPhase=phase; modelPct=pct;
+  paintModelPill();
+}
+async function cachedFetch(url,onProgress){
+  let cache=null;
+  try{ cache=await caches.open("pasteark-guard-v1"); }catch(e){}
+  if(cache){
+    const hit=await cache.match(url);
+    if(hit) return hit;
+  }
+  const res=await fetch(url);
+  if(!res.ok) throw new Error("fetch "+res.status);
+  if(onProgress&&res.body){
+    const total=+res.headers.get("content-length")||0;
+    const reader=res.body.getReader(); const chunks=[]; let got=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      chunks.push(value); got+=value.length;
+      if(total) onProgress(got/total);
+    }
+    const buf=new Uint8Array(got); let off=0;
+    for(const c of chunks){ buf.set(c,off); off+=c.length; }
+    const out=new Response(buf);
+    if(cache) cache.put(url,out.clone()).catch(()=>{});
+    return out;
+  }
+  if(cache) cache.put(url,res.clone()).catch(()=>{});
+  return res;
+}
+async function guardScan(text){
+  lastScanDebug=[];
+  const {ort,session,tok}=guard;
+  const enc=tok.encode(text);
+  const ids=enc.ids.slice(1,-1), tokens=enc.tokens.slice(1,-1);
+  const aligned=alignTokens(text,tokens);
+  const WINDOW=510, STRIDE=382, L=ID2LABEL.length;
+  const spans=[];
+  for(let s=0;s<Math.max(1,ids.length);s+=STRIDE){
+    const chunk=ids.slice(s,s+WINDOW);
+    if(!chunk.length) break;
+    const input=[0,...chunk,2], n=input.length;
+    const feeds={
+      input_ids:new ort.Tensor("int64",BigInt64Array.from(input.map(BigInt)),[1,n]),
+      attention_mask:new ort.Tensor("int64",BigInt64Array.from(input.map(()=>1n)),[1,n]),
+      token_type_ids:new ort.Tensor("int64",BigInt64Array.from(input.map(()=>0n)),[1,n]),
+    };
+    const out=await session.run(feeds);
+    const d=out.logits.data;
+    let cur=null;
+    const flush=()=>{
+      if(cur&&cur.scores.length){
+        const score=cur.scores.reduce((a,b)=>a+b,0)/cur.scores.length;
+        const valid=(cur.allOk&&score>=0.8&&cur.end>cur.start&&LABELS[cur.label])
+          ?validateModelSpan(text,{kind:LABELS[cur.label],start:cur.start,end:cur.end})
+          :null;
+        lastScanDebug.push({label:cur.label,start:cur.start,end:cur.end,
+          score:Math.round(score*1000)/1000,allOk:cur.allOk,kept:!!valid});
+        if(valid) spans.push({...valid,src:"guard"});
+      }
+      cur=null;
+    };
+    for(let i=0;i<chunk.length;i++){
+      const row=(i+1)*L;
+      let best=0;
+      for(let j=1;j<L;j++) if(d[row+j]>d[row+best]) best=j;
+      let sum=0; const exps=[];
+      for(let j=0;j<L;j++){ const e=Math.exp(d[row+j]-d[row+best]); exps.push(e); sum+=e; }
+      const label=ID2LABEL[best];
+      const al=aligned[s+i];
+      if(label==="O"){ flush(); continue; }
+      const prefix=label.slice(0,1), kind=label.slice(2);
+      if(prefix==="B"||!cur||cur.label!==kind){
+        flush();
+        cur={label:kind,start:al.start,end:al.end,scores:[],allOk:true};
+      }
+      cur.end=Math.max(cur.end,al.end);
+      if(!al.ok) cur.allOk=false; /* empty ▁ tokens align ok */
+      cur.scores.push(exps[best]/sum);
+    }
+    flush();
+    if(s+WINDOW>=ids.length) break;
+  }
+  return spans.filter((sp,i)=>!spans.some((o,j)=>j<i&&sp.start<o.end&&o.start<sp.end));
+}
+function loadModel(){
+  if(loadPromise) return loadPromise;
+  setModelPhase("downloading",null);
+  loadPromise=(async()=>{
+    try{
+      const [ortMod,tokMod]=await Promise.all([
+        import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs"),
+        import("https://cdn.jsdelivr.net/npm/@huggingface/tokenizers@0.2.0/dist/tokenizers.min.mjs"),
+      ]);
+      const ort=ortMod;
+      ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+      ort.env.wasm.numThreads=1;
+      const [tokJSON,tokCfg,modelBuf,dataBuf]=await Promise.all([
+        cachedFetch(MODEL_BASE+"tokenizer.json").then(r=>r.json()),
+        cachedFetch(MODEL_BASE+"tokenizer_config.json").then(r=>r.json()),
+        cachedFetch(MODEL_BASE+"model_int8.onnx").then(r=>r.arrayBuffer()),
+        cachedFetch(MODEL_BASE+"model_int8.onnx_data",p=>{
+          /* cap at 99%: 100% must not look stuck while initializing */
+          if(modelPhase==="downloading")
+            setModelPhase("downloading",Math.min(99,Math.round(p*100)));
+        }).then(r=>r.arrayBuffer()),
+      ]);
+      setModelPhase("initializing");
+      const session=await ort.InferenceSession.create(new Uint8Array(modelBuf),{
+        executionProviders:["wasm"],
+        externalData:[{path:"model_int8.onnx_data",data:new Uint8Array(dataBuf)}],
+      });
+      guard={ort,session,tok:new tokMod.Tokenizer(tokJSON,tokCfg)};
+      setModelPhase("ready");
+      if(task.state==="detecting"&&task.input.trim()) runScan(task);
+    }catch(e){
+      guard=null;
+      setModelPhase("failed");
+      if(task.state==="detecting"){
+        task.state="partial";
+        render();
+      }
+    }finally{
+      loadPromise=null;
+    }
+  })();
+  return loadPromise;
+}
+$("modelRetry").addEventListener("click",()=>{
+  if(modelPhase!=="failed") return;
+  setModelPhase("downloading",null);
+  if($("in").value.trim()) startTask({preserveManual:true});
+  loadModel();
+});
+$("modelPill").addEventListener("click",()=>{
+  const dlg=$("modelInfo");
+  if(typeof dlg.showModal==="function"){ if(!dlg.open) dlg.showModal(); }
+  else dlg.setAttribute("open","");
+});
+$("modelInfoClose").addEventListener("click",()=>{
+  const dlg=$("modelInfo");
+  if(typeof dlg.close==="function") dlg.close();
+  else dlg.removeAttribute("open");
+});
+
+/* ---- language ---- */
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.title=t().title;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    el.textContent=t()[el.dataset.i18n];
+  });
+  $("in").placeholder=t().placeholder+"  ("+(IS_MAC?"⌘V":"Ctrl+V")+")";
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{
+    el.setAttribute("aria-label",t()[el.dataset.i18nAria]);
+    el.title=t()[el.dataset.i18nAria];
+  });
+  $("shortcutHint").innerHTML=lang==="zh"
+    ?"快捷键：<kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>V</kbd> 粘贴 · <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>Enter</kbd> 复制 · <kbd>Alt</kbd>+<kbd>1/2/3</kbd> 切换模式 · 也可拖入文字或 .txt/.md 文件"
+    :"Shortcuts: <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>V</kbd> paste · <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>Enter</kbd> copy · <kbd>Alt</kbd>+<kbd>1/2/3</kbd> switch mode · or drop text / a .txt/.md file";
+  paintThemeBtn();
+  $("langEn").classList.toggle("active",lang==="en");
+  $("langZh").classList.toggle("active",lang==="zh");
+  $("langEn").setAttribute("aria-pressed",String(lang==="en"));
+  $("langZh").setAttribute("aria-pressed",String(lang==="zh"));
+  $("autoCopyToggle").checked=autoCopy;
+  document.querySelectorAll('input[name="maskMode"]').forEach(r=>{
+    r.checked=r.value===maskMode;
+  });
+  $("modeGroup").setAttribute("aria-label",t().modePartial+"/"+t().modeFull+"/"+t().modeAnon);
+  syncSettingsInputs();
+  paintModelPill();
+  render();
+}
+function setLang(next){
+  if(next===lang) return;
+  lang=next;
+  persistUI();
+  if(task.state==="complete"||task.state==="partial") previewUpdated=true;
+  applyLang(); /* language switch never re-copies */
+}
+$("langEn").addEventListener("click",()=>setLang("en"));
+$("langZh").addEventListener("click",()=>setLang("zh"));
+
+/* Test/introspection surface: engine functions + state snapshot only.
+   No input text is exposed beyond what the page already shows. */
+window.PasteArk={regexHits,redactText,validateModelSpan,alignTokens,KINDS,
+  getScanDebug:()=>lastScanDebug,
+  debugTokens:(text)=>{ if(!guard) return null;
+    const enc=guard.tok.encode(text);
+    const tokens=enc.tokens.slice(1,-1);
+    return {tokens,aligned:alignTokens(text,tokens)}; },
+  getState:()=>({state:task.state,taskId:task.id,modelPhase,modelPct,
+    cleanText,hits:currentHits.map(h=>({kind:h.kind,start:h.start,end:h.end,
+      masked:h.masked,src:h.src}))})};
+
+
+/* ===== UI redesign layer (Phase 4): theme, samples, editor affordances,
+   category colors, import/export, anon restore, shortcuts.
+   Behavior contract unchanged: this layer never writes the clipboard
+   except through the existing copy paths above. ===== */
+Object.assign(STR.en,{
+  brandSub:"",
+  footer:"Open Build @ Merry Shipmas",
+  tagline:"Copy anything. Paste it masked.",
+  sub:"Names, numbers and secrets are masked on your device — your text is never uploaded.",
+  inputLabel:"Original text",
+  autoCopy:"Auto-copy",
+  modeAnon:"Anonymous",
+  copied:"Copied",
+  modelReady:"Local model ready",
+  pasteBtn:"Paste",
+  importFile:"Import a .txt or .md file",
+  trySample:"Try:",
+  samplesLabel:"Sample texts",
+  sampleChat:"Chat log", sampleExpress:"Delivery info", sampleDev:"Dev log",
+  trustLine:"Runs locally — your text is never uploaded · The model downloads on first load",
+  highlight:"Toggle highlighting",
+  exportResult:"Download masked result (.txt)",
+  origHint:"Select part of the original, then tap “Mask selection” to mask it manually.",
+  dropHint:"Drop text or a .txt/.md file to add it",
+  charCount:n=>n+(n===1?" character":" characters"),
+  pasteFail:"The browser blocked clipboard reading — press Ctrl+V / ⌘V in the box instead.",
+  pasteEmpty:"Clipboard is empty.",
+  sampleArmed:"This replaces your current text — tap again to confirm.",
+  importFail:"Could not read that file. Only .txt / .md plain text is supported.",
+  exportWait:"Detection is not finished yet — wait before exporting.",
+  exportDone:"Masked result downloaded",
+  exportPartial:"Downloaded — detection was limited, please review",
+  barDetecting:"Detecting…", barComplete:"Done", barPartial:"Limited detection",
+  barFailed:"Detection failed",
+  themeSystem:"Theme: system (tap for light)",
+  themeLight:"Theme: light (tap for dark)",
+  themeDark:"Theme: dark (tap for system)",
+  restoreTitle:"Restore an AI reply",
+  restoreHint:"Paste the AI's reply with anonymous codes like [Person A] — originals are restored from this session's memory only, never stored.",
+  restoreBtn:"Restore originals",
+  restoreCopy:"Copy restored text",
+  restorePlaceholder:"Paste the AI reply here…",
+  restoreNone:"No anonymous codes from this session were found in that text.",
+  restoreDone:n=>"Restored "+n+(n===1?" code":" codes"),
+  chipTitle:"Tap to locate",
+  samples:{
+    chat:"Mum: Jane, are you home yet? Call me on +1 415-555-0132 when you land.\nJane Miller: Home! My verification code is 483926 — don't share it. Email me at jane@example.com.",
+    express:"Deliver to Jane Miller, 428 Maple Street, Springfield. Phone +1 415-555-0132, pickup code 8-5-1234. Order 123456789012345678 is not an ID — leave it alone.",
+    dev:"2026-12-15 09:41 ERROR db connect failed host=192.168.1.10 user=admin password=SyntheticPass123\nDATABASE_URL=postgres://dbuser:SyntheticPass123@db.example.com:5432/app\nAuthorization: Bearer synthetic-token-1234567890\napi_key=sk-synthetic1234567890abcd",
+  },
+});
+Object.assign(STR.zh,{
+  brandSub:"粘贴方舟",
+  footer:"Open Build @ Merry Shipmas",
+  tagline:"复制任何文字，粘贴出去已脱敏。",
+  sub:"人名、号码、密钥都在本机遮好，原文不上传。",
+  inputLabel:"原文",
+  autoCopy:"自动复制",
+  copied:"已复制",
+  modelReady:"本地模型就绪",
+  pasteBtn:"粘贴",
+  importFile:"导入 .txt / .md 文件",
+  trySample:"试试：",
+  samplesLabel:"示例文本",
+  sampleChat:"聊天记录", sampleExpress:"快递信息", sampleDev:"开发日志",
+  trustLine:"检测在本机运行，文字不上传 · 本地模型首次加载需联网下载",
+  highlight:"开关高亮",
+  exportResult:"下载脱敏结果（.txt）",
+  origHint:"在原文里选中一段，点「脱敏所选」即可手动遮盖。",
+  dropHint:"松开即可加入文字或 .txt/.md 文件",
+  charCount:n=>n+" 字",
+  pasteFail:"浏览器不允许读取剪贴板，请在框里按 Ctrl+V / ⌘V 粘贴。",
+  pasteEmpty:"剪贴板是空的。",
+  sampleArmed:"会替换当前内容，再点一次确认。",
+  importFail:"读不了这个文件，只支持 .txt / .md 纯文本。",
+  exportWait:"检测还没完成，先别导出。",
+  exportDone:"脱敏结果已下载",
+  exportPartial:"已下载（检测不完整，请检查）",
+  barDetecting:"检测中…", barComplete:"已完成", barPartial:"检测不完整",
+  barFailed:"检测失败",
+  themeSystem:"外观：跟随系统（点按切浅色）",
+  themeLight:"外观：浅色（点按切深色）",
+  themeDark:"外观：深色（点按跟随系统）",
+  restoreTitle:"还原 AI 回复",
+  restoreHint:"把带 [人物A] 这类匿名代号的 AI 回复粘进来，按本次会话的对应关系还原。对应关系只存在内存里，不保存。",
+  restoreBtn:"还原原文",
+  restoreCopy:"复制还原结果",
+  restorePlaceholder:"把 AI 的回复粘贴到这里…",
+  restoreNone:"这段文字里没有本次会话的匿名代号。",
+  restoreDone:n=>"已还原 "+n+" 处代号",
+  chipTitle:"点按定位",
+  samples:{
+    chat:"妈妈：小明到家了吗？到了给我打电话 13812345678，微信号 xiaoming_2026。\n李小明：到了。验证码 483926 别告诉别人，邮箱 test@example.com。",
+    express:"收件人李小明，电话 13812345678，地址北京市海淀区中关村大街27号院3号楼502室，取件码：8-5-1234。订单号 123456789012345678 不是身份证，不该被误杀。",
+    dev:"2026-12-15 09:41 ERROR 数据库连接失败 host=192.168.1.10 user=admin password=SyntheticPass123\nDATABASE_URL=postgres://dbuser:SyntheticPass123@db.example.com:5432/app\nAuthorization: Bearer synthetic-token-1234567890\n身份证 110101199003078881，银行卡 6222021234567890128",
+  },
+});
+
+/* Category color groups for marks + chips (5 hues, no rainbow). */
+const KIND_GROUP={
+  person:"identity",id:"identity",passport:"identity",ssn:"identity",
+  date:"identity",manual:"identity",custom:"identity",
+  mobile:"contact",landline:"contact",usphone:"contact",intlphone:"contact",
+  email:"contact",wechat:"contact",qq:"contact",account:"contact",
+  bank:"financial",
+  secret:"secret",password:"secret",cookie:"secret",conn:"secret",
+  urlparam:"secret",otp:"secret",pickup:"secret",
+  address:"location",plate:"location",ip:"location",mac:"location",
+};
+const groupOf=kind=>KIND_GROUP[kind]||"identity";
+const iconUse=(name,cls)=>'<svg class="ic'+(cls?" "+cls:"")+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+
+/* ---- theme: system -> light -> dark, persisted with other UI prefs ---- */
+let themePref=document.documentElement.dataset.theme||"system";
+function paintThemeBtn(){
+  const icon={system:"monitor",light:"sun",dark:"moon"}[themePref];
+  $("themeIconUse").setAttribute("href","#i-"+icon);
+  const label={system:t().themeSystem,light:t().themeLight,dark:t().themeDark}[themePref];
+  $("themeBtn").setAttribute("aria-label",label);
+  $("themeBtn").title=label;
+}
+$("themeBtn").addEventListener("click",()=>{
+  themePref={system:"light",light:"dark",dark:"system"}[themePref];
+  if(themePref==="system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme=themePref;
+  persistUI();
+  paintThemeBtn();
+});
+
+/* ---- editor helpers ---- */
+const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||"");
+function autogrow(){
+  const el=$("in");
+  el.style.height="auto";
+  el.style.height=Math.min(el.scrollHeight,Math.round(innerHeight*.52))+"px";
+}
+function setInputValue(value){
+  const el=$("in");
+  el.value=value;
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function insertInputText(text){
+  const el=$("in");
+  const start=el.selectionStart??el.value.length;
+  const end=el.selectionEnd??el.value.length;
+  const sep=el.value&&start===el.value.length&&!el.value.endsWith("\n")?"\n":"";
+  setInputValue(el.value.slice(0,start)+sep+text+el.value.slice(end));
+  el.focus();
+  const at=start+sep.length+text.length;
+  el.setSelectionRange(at,at);
+}
+
+/* Samples replace the input, but never silently destroy user text:
+   with existing content the first tap arms the button, the second fills. */
+let armedBtn=null, armedTimer=null;
+function disarm(){
+  if(armedBtn) armedBtn.classList.remove("armed");
+  armedBtn=null; clearTimeout(armedTimer);
+}
+function needsArm(btn){
+  if(!$("in").value.trim()||armedBtn===btn){ disarm(); return false; }
+  disarm();
+  armedBtn=btn; btn.classList.add("armed");
+  showToast(t().sampleArmed,3200);
+  armedTimer=setTimeout(disarm,3500);
+  return true;
+}
+document.querySelectorAll("[data-sample]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    if(needsArm(btn)) return;
+    setInputValue(t().samples[btn.dataset.sample]);
+    showResult();
+  });
+});
+
+/* Paste button: inserts at the cursor; permission failure explains itself. */
+$("pasteBtn").addEventListener("click",async()=>{
+  try{
+    const text=await navigator.clipboard.readText();
+    if(!text){ showToast(t().pasteEmpty); return; }
+    insertInputText(text);
+    showResult();
+  }catch(e){
+    showToast(t().pasteFail,4200);
+    $("in").focus();
+  }
+});
+
+/* Import .txt/.md (replace, arm-confirm like samples) + drag-drop (append). */
+$("importBtn").addEventListener("click",()=>{
+  if(needsArm($("importBtn"))) return;
+  $("fileInput").click();
+});
+$("fileInput").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if(!file) return;
+  try{
+    const text=await file.text();
+    setInputValue(text);
+    showResult();
+  }catch(err){ showToast(t().importFail,4200); }
+});
+const dropWrap=$("dropWrap");
+["dragenter","dragover"].forEach(ev=>dropWrap.addEventListener(ev,e=>{
+  e.preventDefault();
+  $("dropOverlay").hidden=false;
+}));
+["dragleave","drop"].forEach(ev=>dropWrap.addEventListener(ev,e=>{
+  e.preventDefault();
+  if(ev==="dragleave"&&dropWrap.contains(e.relatedTarget)) return;
+  $("dropOverlay").hidden=true;
+}));
+dropWrap.addEventListener("drop",async e=>{
+  const file=e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(file){
+    if(!/\.(txt|md)$/i.test(file.name)&&!file.type.startsWith("text/")){
+      showToast(t().importFail,4200); return;
+    }
+    try{ insertInputText(await file.text()); showResult(); }
+    catch(err){ showToast(t().importFail,4200); }
+    return;
+  }
+  const text=e.dataTransfer.getData("text/plain");
+  if(text){ insertInputText(text); showResult(); }
+});
+
+/* ---- result affordances: chip locate, highlight toggle, export ---- */
+const chipCycle={};
+$("stats").addEventListener("click",e=>{
+  const chip=e.target.closest(".chip[data-kind]");
+  if(!chip) return;
+  if($("out").hidden){ /* locating implies the result view */
+    document.querySelector('input[name="viewMode"][value="result"]').checked=true;
+    $("origView").hidden=true; $("out").hidden=false; $("origHint").hidden=true;
+  }
+  const marks=[...$("out").querySelectorAll('mark[data-kind="'+chip.dataset.kind+'"]')];
+  if(!marks.length) return;
+  const i=(chipCycle[chip.dataset.kind]=((chipCycle[chip.dataset.kind]??-1)+1)%marks.length);
+  const mark=marks[i];
+  mark.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches
+    ?"auto":"smooth",block:"center"});
+  mark.classList.remove("located");
+  void mark.offsetWidth; /* restart the flash */
+  mark.classList.add("located");
+});
+$("highlightBtn").addEventListener("click",()=>{
+  const plain=document.body.classList.toggle("plain");
+  $("highlightBtn").setAttribute("aria-pressed",String(!plain));
+  $("highlightIconUse").setAttribute("href",plain?"#i-eye-off":"#i-eye");
+});
+$("exportBtn").addEventListener("click",()=>{
+  if(task.state==="idle") return;
+  if(task.state==="detecting"||task.state==="failed"){
+    showToast(t().exportWait,3600); return;
+  }
+  render(); /* export exactly what the preview shows */
+  const blob=new Blob([cleanText],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="pasteark-masked.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  showToast(task.state==="partial"?t().exportPartial:t().exportDone,3600);
+});
+
+/* ---- anon restore: code -> original, memory-only, wiped with the task ---- */
+let anonMap={}, restoreTaskId=-1, popIdx=-1;
+$("restoreBtn").addEventListener("click",()=>{
+  let text=$("restoreIn").value, count=0;
+  const codes=Object.keys(anonMap).sort((a,b)=>b.length-a.length);
+  for(const code of codes){
+    const parts=text.split(code);
+    if(parts.length>1){ count+=parts.length-1; text=parts.join(anonMap[code]); }
+  }
+  if(!count){
+    $("restoreOut").hidden=true; $("restoreCopyBtn").hidden=true;
+    showToast(t().restoreNone,3600); return;
+  }
+  $("restoreOut").textContent=text;
+  $("restoreOut").hidden=false;
+  $("restoreCopyBtn").hidden=false;
+  showToast(t().restoreDone(count));
+});
+$("restoreCopyBtn").addEventListener("click",async()=>{
+  try{
+    await writeClipboard($("restoreOut").textContent);
+    showToast(t().toastCopied);
+  }catch(e){ showToast(t().toastBlocked,4000); }
+});
+
+/* ---- keyboard: copy, mode switch, popover Esc ---- */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("spanPopover").hidden){
+    $("spanPopover").hidden=true; popHit=null;
+    const mark=$("out").querySelector('mark[data-idx="'+popIdx+'"]');
+    if(mark) mark.focus();
+    return;
+  }
+  if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){
+    if(task.state!=="idle"){ e.preventDefault(); $("copy").click(); }
+    return;
+  }
+  if(e.altKey&&["1","2","3"].includes(e.key)){
+    e.preventDefault();
+    const mode=["partial","full","anon"][+e.key-1];
+    const radio=document.querySelector('input[name="maskMode"][value="'+mode+'"]');
+    if(radio&&!radio.checked){ radio.checked=true; radio.dispatchEvent(new Event("change",{bubbles:true})); }
+  }
+});
+
+/* ---- syncUI: called by render() after every state change ---- */
+function syncUI(){
+  const working=task.state!=="idle";
+  document.body.dataset.ui=working?"working":"empty";
+  $("hero").setAttribute("aria-hidden",String(working));
+  $("charCount").textContent=$("in").value?t().charCount($("in").value.length):"";
+  autogrow();
+  /* anon mapping for restore; a new task wipes the restore box */
+  const text=$("in").value;
+  anonMap={};
+  for(const h of currentHits)
+    if(h.effectiveMode==="anon") anonMap[h.masked]=text.slice(h.start,h.end);
+  $("restoreBox").hidden=!Object.keys(anonMap).length;
+  if(task.id!==restoreTaskId){
+    restoreTaskId=task.id;
+    $("restoreIn").value=""; $("restoreOut").hidden=true;
+    $("restoreOut").textContent=""; $("restoreCopyBtn").hidden=true;
+  }
+  $("restoreIn").placeholder=t().restorePlaceholder;
+  $("exportBtn").disabled=!working;
+}
+
+/* Desktop gets autofocus; mobile does not pop the keyboard uninvited. */
+if(matchMedia("(hover: hover) and (pointer: fine)").matches) $("in").focus();
+
+applyLang();
+loadModel();
+
+</script>
+</body>
+</html>
