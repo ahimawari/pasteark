@@ -1636,6 +1636,15 @@ $("copyConfirmNo").addEventListener("click",()=>{ $("copyConfirm").hidden=true; 
 function showResult(){
   if(task.state!=="idle"&&pane!=="reply") switchPane("result",true);
 }
+$("in").addEventListener("paste",e=>{
+  const text=e.clipboardData?.getData("text/plain");
+  if(!text) return;
+  e.preventDefault();
+  const editor=$("in");
+  editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,"end");
+  startTask();
+  showResult();
+});
 $("in").addEventListener("input",()=>startTask());
 $("in").addEventListener("input",e=>{
   if(e.inputType==="insertFromPaste") showResult();
