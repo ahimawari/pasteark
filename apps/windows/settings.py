@@ -1,6 +1,6 @@
 import tkinter as tk
 import winreg
-from core import DEFAULT, pair
+from actions import DEFAULT, pair
 
 def dark():
     try:

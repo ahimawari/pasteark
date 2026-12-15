@@ -67,7 +67,7 @@ fn luhn(s: &str) -> bool {
             % 10
             == 0
 }
-static PLACE: LazyLock<Regex> = LazyLock::new(|| {
+pub(super) static PLACE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:x+|\*+|\.+|your[_-].*|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|null|undefined|none|true|false|example.*|placeholder|changeme|redacted)$").unwrap()
 });
 static VERSION: LazyLock<Regex> =
@@ -141,6 +141,38 @@ pub fn scan(text: &str) -> Result<Vec<Span>, ()> {
             let c = c.map_err(|_| ())?;
             let first = c.get(r.group.min(1)).ok_or(())?.start();
             let end = c.get(r.group).ok_or(())?.end();
+            let (mut first, mut end) = (first, end);
+            if r.kind == "address" {
+                let raw = &view[first..end];
+                if let Some((i, _)) = raw.match_indices([',', ';', '。']).find(|(i, sep)| {
+                    let next = raw[i + sep.len()..].trim_start();
+                    [
+                        "手机",
+                        "电话",
+                        "联系",
+                        "姓名",
+                        "邮箱",
+                        "验证码",
+                        "收件人",
+                        "身份证",
+                    ]
+                    .iter()
+                    .any(|v| next.starts_with(v))
+                }) {
+                    end = first + i;
+                }
+                for marker in ["住在", "地址", "寄到", "送至"] {
+                    if let Some((_, tail)) = view[first..end].split_once(marker) {
+                        if tail.chars().count() >= 4 {
+                            first = end - tail.len();
+                            break;
+                        }
+                    }
+                }
+                if first >= end {
+                    continue;
+                }
+            }
             let prefix = &view[..first];
             let before = &prefix[prefix.floor_char_boundary(first.saturating_sub(128))..];
             let v = &view[first..end];

@@ -22,7 +22,7 @@ function bindCore(wasm) {
   };
 }
 async function loadPasteArk(){
-  const response=await fetch("./core/pasteark.wasm.gz",{cache:"no-cache"});
+  const response=await fetch("./bindings/wasm/pasteark.wasm.gz",{cache:"no-cache"});
   if (!response.ok) throw new Error("Cannot load local engine");
   let bytes=await response.arrayBuffer();
   if(new Uint8Array(bytes)[0]===31){

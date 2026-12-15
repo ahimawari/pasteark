@@ -1,9 +1,9 @@
 """PasteArk CLI: stdin (or args) -> redacted text on stdout. Local only.
 
-  echo "电话 13812345678" | python -m pasteark.cli
-  python -m pasteark.cli --report "身份证 110101199003078881"
-  python -m pasteark.cli --clipboard-once   # clean clipboard once (hotkey)
-  python -m pasteark.cli --watch            # copy normally, paste clean
+  echo "电话 13812345678" | python -m apps.cli
+  python -m apps.cli --report "身份证 110101199003078881"
+  python -m apps.cli --clipboard-once   # clean clipboard once (hotkey)
+  python -m apps.cli --watch            # copy normally, paste clean
 """
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ import argparse
 import json
 import sys
 
-from .ark_adapter import ark_available, find_ark
-from .guard_adapter import find_guard, guard_available
-from .redact import redact
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"bindings"/"python"))
+from pasteark import engine
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,14 +21,33 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("text", nargs="*", help="text to redact (default: read stdin)")
     p.add_argument("--mode", choices=("partial","anon","full"),default="partial",help="mask mode for stdin or positional text")
     p.add_argument("--report", action="store_true", help="also print a JSON findings report to stderr")
-    p.add_argument("--no-ark", action="store_true", help="skip Ark layer")
-    p.add_argument("--no-guard", action="store_true", help="skip AstrLink Guard layer")
+    choices = list(engine.catalog())
+    p.add_argument("--model", choices=choices, default=engine.DEFAULT)
+    p.add_argument("--no-guard","--rules-only", action="store_true", help="explicitly skip inference")
+    p.add_argument("--no-ark", action="store_true", help=argparse.SUPPRESS)
+    admin = p.add_mutually_exclusive_group()
+    admin.add_argument("--download", action="store_true")
+    admin.add_argument("--import-dir", type=Path)
+    admin.add_argument("--remove", action="store_true")
+    admin.add_argument("--list-models", action="store_true")
     p.add_argument("--clipboard-once", action="store_true",
                    help="redact the current clipboard in place, then exit")
     p.add_argument("--watch", action="store_true",
                    help="watch the clipboard and swap in the clean version")
     args = p.parse_args(argv)
 
+    if args.list_models:
+        for key,m in engine.catalog().items():
+            installed = all((engine.directory(key)/n).is_file() for n in m["files"])
+            print(key,m["name"],"installed" if installed else "not installed")
+        return 0
+    if args.download or args.import_dir:
+        engine.install(args.model,source=args.import_dir)
+        return 0
+    if args.remove:
+        engine.remove(args.model)
+        return 0
+    key = None if args.no_guard else args.model
     if args.clipboard_once or args.watch:
         if args.mode != "partial":
             p.error("--mode only applies to stdin or positional text")
@@ -40,8 +59,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         get, set_ = backend
         if args.clipboard_once:
-            n = clean_once(get, set_, use_ark=not args.no_ark,
-                           use_guard=not args.no_guard)
+            n = clean_once(get, set_, key=key)
             if n < 0:
                 print("PasteArk: clipboard unreadable", file=sys.stderr)
                 return 2
@@ -50,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 0
         watcher = ClipboardWatcher(
-            get, set_, use_ark=not args.no_ark, use_guard=not args.no_guard,
+            get, set_, key=key,
             on_clean=lambda n: print(f"PasteArk: {n} 处已脱敏，Ctrl+V 即干净版",
                                      file=sys.stderr))
         print("PasteArk watching clipboard (Ctrl+C to stop). "
@@ -62,18 +80,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     text = " ".join(args.text) if args.text else sys.stdin.read()
-    extra = ([] if args.no_guard else find_guard(text)) + \
-        ([] if args.no_ark else find_ark(text))
-    clean, findings = redact(text, extra, mode=args.mode)
+    result = engine.process(text,key,mode=args.mode,lang="zh")
+    clean = result["clean"]
     sys.stdout.write(clean if clean.endswith("\n") or not args.text else clean + "\n")
     if args.report:
-        print(json.dumps({
-            "ark": (not args.no_ark) and ark_available(),
-            "guard": (not args.no_guard) and guard_available(),
-            "findings": [f.to_dict() for f in findings],
-        }, ensure_ascii=False), file=sys.stderr)
+        findings = [{k:h.get(k) for k in ("kind","start","end","src")} for h in result["hits"]]
+        print(json.dumps({"model":key,"offsets":"utf16","findings":findings}),file=sys.stderr)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception:
+        sys.exit("PasteArk stopped. Check dependencies and model files with --list-models. Use --model NAME --download to install.")

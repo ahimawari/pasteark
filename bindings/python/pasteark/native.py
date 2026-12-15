@@ -10,7 +10,7 @@ from pathlib import Path
 def library():
     name = {"win32": "pasteark_core.dll", "darwin": "libpasteark_core.dylib"}.get(
         sys.platform, "libpasteark_core.so")
-    base = Path(__file__).resolve().parent.parent
+    base = Path(__file__).resolve().parents[3]
     root = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else base / "target" / "release"
     try:
         lib = c.CDLL(str(root / name))

@@ -5,8 +5,9 @@ import re
 ROOT = Path(__file__).resolve().parent
 import sys
 if not getattr(sys, "frozen", False):
-    sys.path.insert(0, str(ROOT.parent))
-from pasteark.native import invoke
+    sys.path.insert(0, str(ROOT.parents[1]/"bindings"/"python"))
+from pasteark import engine
+selected = engine.DEFAULT
 
 DEFAULT = ('Ctrl+Shift+C', 'Ctrl+Shift+V')
 
@@ -27,7 +28,10 @@ def pair(keys):
 def redact(source):
     if not source.strip() or len(source) > 32768 or '\0' in source:
         raise ValueError('请使用 1 至 32768 个字符的纯文本')
-    return invoke(text=source, opts={"lang":"zh","mode":"anon"})["clean"]
+    try:
+        return engine.process(source,selected,lang="zh",mode="anon")["clean"]
+    except Exception as exc:
+        raise ValueError("检测失败，请在托盘菜单中重新选择模型。") from exc
 
 def prepare(source):
     result = redact(source)

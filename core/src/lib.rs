@@ -2,6 +2,7 @@
 mod detect;
 mod ffi;
 mod mask;
+mod models;
 use serde_json::{json, Value};
 use std::{collections::BTreeSet, sync::LazyLock};
 static KINDS: LazyLock<Value> =
@@ -52,6 +53,9 @@ fn matches<'a>(text: &'a str, words: &'a Value) -> impl Iterator<Item = (usize, 
         .flat_map(move |w| text.match_indices(w).map(|(i, w)| (i, i + w.len())))
 }
 fn process(req: &Value) -> Result<Value, ()> {
+    if matches!(req["op"].as_str(), Some("models" | "decode" | "validate")) {
+        return models::run(req);
+    }
     if req["op"] == "kinds" {
         return Ok(KINDS.clone());
     }
@@ -86,6 +90,29 @@ fn process(req: &Value) -> Result<Value, ()> {
         if a >= b || KINDS.get(k).is_none() {
             return Err(());
         }
+        // A broad address prediction may include the subject and verb.
+        // Split only if independent rules already cover both entities.
+        let a = if k == "address" {
+            text[a..b]
+                .split_once("住在")
+                .and_then(|(subject, addr)| {
+                    let split = b - addr.len();
+                    let covered = spans.iter().any(|s| {
+                        s.kind == "person"
+                            && s.a >= a
+                            && s.b == a + subject.len()
+                            && !text[a..s.a].chars().any(char::is_alphanumeric)
+                    });
+                    (covered
+                        && spans
+                            .iter()
+                            .any(|s| s.kind == "address" && s.a == split && s.b >= b))
+                    .then_some(split)
+                })
+                .unwrap_or(a)
+        } else {
+            a
+        };
         spans.push(Span::new(a, b, k, "guard"));
         let entity = &text[a..b];
         if matches!(k, "person" | "address") && entity.chars().count() >= 2 && seen.insert(entity) {

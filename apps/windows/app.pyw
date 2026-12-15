@@ -6,18 +6,30 @@ from pathlib import Path
 import win32api as api
 import win32gui as gui
 import win32con as con
-from core import DEFAULT, ROOT, pair, chord
+from actions import DEFAULT, ROOT, pair, chord
 from windows import user, Session, Stop
 import settings
+import actions
+import threading
+from actions import engine
 
 CONFIG=Path(os.environ['LOCALAPPDATA'])/'PasteArk'/'keys.json'
 ICON=ROOT/'ark.ico'
+MODEL_CONFIG=CONFIG.with_name("model.txt")
+LARGE="privacy-filter"
+FINISHED=con.WM_USER+22
 CLICK=con.WM_USER+21
 REOPEN=gui.RegisterWindowMessage('TaskbarCreated')
 
 class Tray:
     def __init__(self):
         self.session=Session()
+        self.changing=False
+        try:
+            key=MODEL_CONFIG.read_text(encoding="utf8").strip()
+            if key in engine.catalog(): actions.selected=key
+        except OSError:
+            pass
         self.busy=False
         self.editing=False
         self.keys=DEFAULT
@@ -29,7 +41,7 @@ class Tray:
         wc=gui.WNDCLASS()
         wc.hInstance=self.inst
         wc.lpszClassName='PasteArk.Tray'
-        wc.lpfnWndProc={CLICK:self.click,0x0312:self.hotkey,
+        wc.lpfnWndProc={CLICK:self.click,FINISHED:self.finish_model,0x0312:self.hotkey,
                         con.WM_DESTROY:self.destroy,REOPEN:self.add}
         gui.RegisterClass(wc)
         self.hwnd=gui.CreateWindow(wc.lpszClassName,'PasteArk',0,0,0,0,0,0,0,self.inst,None)
@@ -84,6 +96,36 @@ class Tray:
             if not self.bind(self.keys):
                 self.notify('快捷键冲突，两个操作均已暂停。请重新设置。')
 
+    def change_model(self,key,download=False,remove=False):
+        if self.changing: return
+        self.changing=True
+        def load():
+            ok=False
+            try:
+                if remove:
+                    engine.remove(LARGE)
+                else:
+                    if download: engine.install(key)
+                    engine.runtime.cache_clear()
+                    engine.runtime(key)
+                    CONFIG.parent.mkdir(parents=True,exist_ok=True)
+                    temp=MODEL_CONFIG.with_suffix(".tmp")
+                    temp.write_text(key,encoding="utf8")
+                    temp.replace(MODEL_CONFIG)
+                ok=True
+            except Exception:
+                pass
+            gui.PostMessage(self.hwnd,FINISHED,0 if remove else (1 if key==engine.DEFAULT else 2),int(ok))
+        threading.Thread(target=load,daemon=True).start()
+
+    def finish_model(self,hwnd,msg,choice,ok):
+        self.changing=False
+        if ok and choice:
+            actions.selected=engine.DEFAULT if choice==1 else LARGE
+        if not ok:
+            self.notify("模型操作失败。请检查网络、磁盘和内存后重试。")
+        return 0
+
     def click(self,hwnd,msg,id,event):
         if self.busy or self.editing: return 0
         if event==con.WM_LBUTTONUP:
@@ -93,22 +135,39 @@ class Tray:
             try:
                 for i,label in enumerate(('快捷键设置…','退出 PasteArk'),1):
                     gui.AppendMenu(menu,con.MF_STRING,i,label)
+                gui.AppendMenu(menu,con.MF_SEPARATOR,0,None)
+                if self.changing:
+                    gui.AppendMenu(menu,con.MF_GRAYED,3,"正在准备模型…")
+                else:
+                    installed=all((engine.directory(LARGE)/n).is_file() for n in engine.catalog()[LARGE]["files"])
+                    for item,key,label in [(3,engine.DEFAULT,"AstrLink Guard · 默认"),
+                        (4,LARGE,"OpenAI Privacy Filter" if installed else "下载并使用 Privacy Filter · 945 MB")]:
+                        flags=con.MF_STRING | (con.MF_CHECKED if actions.selected==key else 0)
+                        gui.AppendMenu(menu,flags,item,label)
+                    if installed and actions.selected!=LARGE:
+                        gui.AppendMenu(menu,con.MF_STRING,5,"删除 Privacy Filter 本地文件")
                 gui.SetForegroundWindow(hwnd)
                 x,y=gui.GetCursorPos()
                 choice=gui.TrackPopupMenu(menu,0x0100|con.TPM_RIGHTBUTTON,x,y,0,hwnd,None)
                 gui.PostMessage(hwnd,con.WM_NULL,0,0)
                 if choice==1: self.edit()
                 if choice==2: gui.DestroyWindow(hwnd)
+                if choice==3: self.change_model(engine.DEFAULT)
+                if choice==4: self.change_model(LARGE,download=not installed)
+                if choice==5: self.change_model(LARGE,remove=True)
             finally:
                 gui.DestroyMenu(menu)
         return 0
 
     def hotkey(self,hwnd,msg,id,flags):
         if self.busy or self.editing or id not in (1,2): return 0
+        if self.changing:
+            self.notify("正在准备模型，请稍后重试。")
+            return 0
         self.busy=True
         try:
             self.session.run(hwnd,id==1)
-        except Stop as e:
+        except (Stop,ValueError) as e:
             self.notify(str(e))
         except Exception:
             self.notify('未完成操作。请检查选区、输入框和剪贴板后重试。')

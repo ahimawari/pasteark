@@ -65,70 +65,56 @@ custom sensitive words, per-category toggles, session ignore list, custom
 replacement text, one-click clear. The copied text always matches the
 preview you confirmed.
 
-## Repository structure
+## Shared engine
 
+| Directory | Responsibility |
+| --- | --- |
+| `core/` | Rust rules, model profiles and hashes, BIO or constrained BIOES decoding, span validation, merging, masking and restoration |
+| `bindings/wasm/` | Browser tokenizer and ONNX Runtime Web adapter, generated WASM |
+| `bindings/python/pasteark/` | Native Rust API and ONNX Runtime adapter shared by Windows and CLI |
+| `apps/web/` | Browser UI logic, with the Pages entry and styles in `index.html` |
+| `apps/windows/` | [Windows tray preview and build guide](apps/windows/README.md) |
+| `apps/cli/` | Command line and explicit clipboard tools |
+| `scripts/` | Web build |
+
+Each scan combines the Rust rules with one selected local model. The model manifest pins a revision, SHA-256 hashes, label order and window sizes. Model runtimes submit logits and UTF-16 offsets to Rust. Different tokenizers or numeric runtimes can still disagree on boundaries. Aliases are scoped to the local session.
+
+- **AstrLink Guard INT8** (~39 MB) is the default on all three clients.
+- **[OpenAI Privacy Filter Q4](https://huggingface.co/openai/privacy-filter)** (~945 MB including tokenizer) is an optional native download. Its default BIOES transition biases are zero. The binding uses overlapping 512-token windows. Browser loading is disabled because the larger model crashed a test tab. Allow additional RAM for inference.
+- Local imports must match a known profile. Arbitrary ONNX graphs and model-supplied scripts are not executed.
+
+## Build and try
+
+Install stable Rust and Python 3.12. From the repository root:
+
+```bash
+cargo build --release --locked
+python -m pip install -r requirements.txt
+python -m apps.cli --download
+python -m apps.cli --list-models
+echo "电话 13812345678" | python -m apps.cli --mode anon --report
 ```
-core/                 Shared Rust detection, masking, aliases and restoration
-  rules.tsv           Structured detection patterns
-  bridge.js           Browser bindings
-  pasteark.wasm.gz    Generated GitHub Pages asset
-index.html            Web workspace and optional model integration
-desktop/              Windows tray preview (see desktop/README.md)
-pasteark/             Python package: native bindings, model adapters, CLI, clipboard
-  redact.py           Python span conversion and model input
-  guard_adapter.py    AstrLink Guard layer (optional)
-  ark_adapter.py      Patronus Ark layer (optional, English/German)
-  clipboard.py        Copy-normally-paste-clean clipboard flow
-  cli.py              Command-line interface
-requirements.txt      Optional Python dependencies
+
+Optional native model management:
+
+```bash
+python -m apps.cli --model privacy-filter --download
+echo "Contact Jane Smith" | python -m apps.cli --model privacy-filter --mode anon
+python -m apps.cli --model privacy-filter --remove
+python -m apps.cli --model privacy-filter --import-dir /path/to/local/snapshot
 ```
 
-## Shared core
+The CLI requires an installed model unless you explicitly choose `--rules-only`. Reports use UTF-16 offsets. Replace the old `python -m pasteark.cli` entry with `python -m apps.cli`. The previous optional Ark add-on is no longer run by the CLI. Explicit `--clipboard-once` and `--watch` replace clipboard text. The tray does neither automatically.
 
-Web, Windows and CLI use one Rust crate. Only the host handles UI, model inference, clipboard access and shortcuts. For equivalent output use identical options, language and model spans. The tray skips model inference. Alias maps stay local to each session.
+### Web
 
-After changing core source, rules or labels, rebuild both targets and commit the generated web asset together with the source. Windows build.cmd builds the native DLL automatically.
+Serve the repository with `python -m http.server 8000` and visit http://localhost:8000. Opening the HTML directly cannot load WASM reliably. Rebuild both targets after changing Rust source or profiles. Commit the generated WASM with the source for GitHub Pages.
 
 ```bash
 cargo build --release --locked
 rustup target add wasm32-unknown-unknown
-python3 core/package.py
+python scripts/package.py
 ```
-
-## Run it
-
-### Web
-
-Serve the repository over HTTP. Opening index.html via file:// cannot reliably load the core. The checked-in WASM runs in modern browsers with DecompressionStream support.
-
-```bash
-python3 -m http.server 8000   # then open http://localhost:8000
-```
-
-First load downloads the model runtime (jsdelivr) and weights (Hugging Face);
-after that it works from cache. Your text is processed in the page and never
-sent anywhere.
-
-### Python CLI / clipboard
-
-Install stable Rust and Python 3.12. Build from the repository root. The CLI defaults to partial masking. Use --mode anon for Windows tray style placeholders. Optional model adapters can add detections.
-
-```bash
-cargo build --release --locked
-pip install -r requirements.txt   # optional: AstrLink Guard + Patronus Ark layers
-
-echo "电话 13812345678，邮箱 test@example.com" | python -m pasteark.cli --report
-python -m pasteark.cli --clipboard-once  # clean current clipboard once (bind to a hotkey)
-python -m pasteark.cli --watch           # copy normally, paste clean (Ctrl+C to stop)
-```
-
-Clipboard mode uses system tools (`pbcopy`/`pbpaste`, `wl-clipboard`,
-`xclip`/`xsel`, or PowerShell). Originals stay in memory only — never written
-to disk, never printed. Flags: `--no-guard`, `--no-ark` skip the optional
-model layers. For the Python Guard layer, download the int8 model files from
-[QuantumNous/astrlink-guard](https://huggingface.co/QuantumNous/astrlink-guard)
-into `models/astrlink-guard-int8/` (or set `$PASTEARK_GUARD_DIR`); without
-them PasteArk simply runs rules-only.
 
 ## Privacy & honest limits
 
@@ -137,7 +123,7 @@ them PasteArk simply runs rules-only.
   not persisted by default; only non-sensitive UI preferences (language,
   theme) are stored, and settings persistence is opt-in with a warning.
 - On first load, jsdelivr and Hugging Face see your IP address and browser —
-  not your text. After caching, the web app works offline.
+  not your text. Browser caching depends on available space. If the model fails, review the rules-only warning before copying.
 - PasteArk is an assistive tool, not a compliance guarantee. Detection can
   miss things (especially unusual name/address formats) and can over-mask;
   glance at the highlighted result before sharing. Long inputs may take longer to process.
@@ -146,20 +132,11 @@ them PasteArk simply runs rules-only.
 
 - **AstrLink Guard** model — QuantumNous, Apache-2.0
   (https://huggingface.co/QuantumNous/astrlink-guard), weights fetched at
-  runtime, not redistributed here.
-- **patronus-ark-core** `==0.1.20` — MIT OR Apache-2.0; optional Python
-  English/German layer (the full Ark product is GPL-3.0 and is not used).
+  runtime or Windows build time.
+- **OpenAI Privacy Filter** — optional native ONNX Q4 download from the official repository.
 - **onnxruntime-web** — MIT. **@huggingface/tokenizers** — Apache-2.0.
   Both loaded from jsdelivr at pinned versions.
 
 ## 中文简介
 
-网页版、Windows 托盘和 CLI 共用 Rust 脱敏核心。网页版需要通过 HTTP 加载随附的 WASM。复制任何文字，粘贴前在本机自动脱敏，再粘贴出去。
-规则引擎即时识别身份证、手机号、银行卡、车牌、验证码、密钥等结构化信息
-（带校验位把关，订单号不误杀）；AstrLink Guard 本地模型（约 39MB int8，
-首次从 Hugging Face 下载、之后缓存）在浏览器内补抓人名、地址等上下文隐私。
-检测全部完成前绝不自动复制中间结果，原文不上传、不落盘。三种遮盖模式
-（部分遮挡 / 完全隐藏 / AI 匿名代号）、手动纠正、自定义敏感词，另有
-Python CLI 与"复制即脱敏"剪贴板流程。在线演示：
-https://ahimawari.github.io/pasteark/
-
+网页、Windows 托盘和 CLI 共用 Rust 规则、模型配置、解码、脱敏与还原逻辑。默认使用 AstrLink Guard。Windows 和 CLI 可按需下载 OpenAI Privacy Filter Q4（含分词器约 945 MB）。模型下载与文本推理分离，文本在本机处理。网页版暂不加载大模型。详情见 [Windows 说明](apps/windows/README.md)。

@@ -7,7 +7,7 @@ import win32gui as gui
 import win32api as api
 import win32clipboard as cb
 from comtypes.client import CreateObject, GetModule
-from core import deliver
+from actions import deliver
 
 user = ct.WinDLL('user32', use_last_error=True)
 seq = user.GetClipboardSequenceNumber

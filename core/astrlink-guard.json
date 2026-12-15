@@ -1,0 +1,41 @@
+{
+  "id": "astrlink-guard",
+  "name": "AstrLink Guard INT8",
+  "revision": "7216b6a3b897ef903d4b1ba367ae6fb95b0fa5e4",
+  "files": {
+    "labels.json": "1a81b6cdcedbc8481b956109df303a84fbbef84cc2229bf3a26c80237dc1f120",
+    "model_int8.onnx": "0a070d3113615e33ba3b84d6bd486f663a377c04c4b056e7381732179f51832a",
+    "model_int8.onnx_data": "0ba34216ceead01e0ae2dfd8e46d52b67e7aee80b04f722d9b758613a91c0067",
+    "tokenizer.json": "0cf3b235ef125658015a6c8026a5fe6f28088bf825101a990ec18a10200feef4",
+    "tokenizer_config.json": "3a7cf4d70bb7c0376f18cc6ad23c143853de5b4478084c414d5dbbd35ea5c589"
+  },
+  "labels": [
+    "O",
+    "B-email",
+    "I-email",
+    "B-phone",
+    "I-phone",
+    "B-account",
+    "I-account",
+    "B-payment_card",
+    "I-payment_card",
+    "B-ip_address",
+    "I-ip_address",
+    "B-url",
+    "I-url",
+    "B-common_secret",
+    "I-common_secret",
+    "B-private_address",
+    "I-private_address",
+    "B-private_date",
+    "I-private_date",
+    "B-private_person",
+    "I-private_person"
+  ],
+  "window": 510,
+  "stride": 382,
+  "threshold": 0.8,
+  "repo": "QuantumNous/astrlink-guard",
+  "graph": "model_int8.onnx",
+  "prefix": "int8/"
+}

@@ -1,6 +1,6 @@
 """PasteArk clipboard flow: copy normally, paste clean.
 
-Two modes, stdlib only, no GUI dependency:
+Two modes, no GUI dependency:
 
 - ``clean_once()``  -- read the clipboard once, replace it with the redacted
   version. Bind this to an OS hotkey (see README) for "copy, hotkey, paste".
@@ -23,9 +23,8 @@ import sys
 import time
 from typing import Callable, Optional
 
-from .ark_adapter import find_ark
-from .guard_adapter import find_guard
-from .redact import redact
+from pasteark import engine
+
 
 GetFn = Callable[[], Optional[str]]
 SetFn = Callable[[str], bool]
@@ -67,17 +66,12 @@ def detect_backend() -> tuple[GetFn, SetFn] | None:
     return None
 
 
-def clean_text(text: str, use_ark: bool = True,
-               use_guard: bool = True) -> tuple[str, int]:
-    """Redact text; return (clean, number of findings)."""
-    extra = (find_guard(text) if use_guard else []) + \
-        (find_ark(text) if use_ark else [])
-    clean, findings = redact(text, extra)
-    return clean, len(findings)
+def clean_text(text, key=engine.DEFAULT):
+    result = engine.process(text,key,mode="partial",lang="zh")
+    return result["clean"],len(result["hits"])
 
 
-def clean_once(get: GetFn, set_: SetFn, use_ark: bool = True,
-               use_guard: bool = True) -> int:
+def clean_once(get: GetFn, set_: SetFn, key=engine.DEFAULT) -> int:
     """Clean the current clipboard in place. Returns findings count,
     0 if nothing sensitive (clipboard untouched), -1 if unreadable."""
     text = get()
@@ -85,8 +79,8 @@ def clean_once(get: GetFn, set_: SetFn, use_ark: bool = True,
         return -1
     if not text:
         return 0
-    clean, n = clean_text(text, use_ark, use_guard)
-    if n and clean != text:
+    clean, n = clean_text(text,key)
+    if n and clean != text and get() == text:
         set_(clean)
     return n
 
@@ -96,12 +90,10 @@ class ClipboardWatcher:
     cleaned clipboard is never re-processed. Counts only are reported via
     ``on_clean`` -- the original text never leaves memory."""
 
-    def __init__(self, get: GetFn, set_: SetFn, use_ark: bool = True,
-                 use_guard: bool = True,
+    def __init__(self, get: GetFn, set_: SetFn, key=engine.DEFAULT,
                  on_clean: Callable[[int], None] | None = None):
         self._get, self._set = get, set_
-        self._use_ark = use_ark
-        self._use_guard = use_guard
+        self._key = key
         self._on_clean = on_clean or (lambda n: None)
         self._last_seen: Optional[str] = None
         self._own_write: Optional[str] = None
@@ -115,8 +107,8 @@ class ClipboardWatcher:
         self._last_seen = text
         if not text:
             return 0
-        clean, n = clean_text(text, self._use_ark, self._use_guard)
-        if n and clean != text:
+        clean, n = clean_text(text, self._key)
+        if n and clean != text and self._get() == text:
             self._original = text
             if self._set(clean):
                 self._own_write = clean

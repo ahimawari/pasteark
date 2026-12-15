@@ -2,3 +2,5 @@ pywin32>=306,<400
 comtypes>=1.4.8,<2
 pillow>=10,<14
 pyinstaller>=6.10,<7
+
+-r ../../requirements.txt
