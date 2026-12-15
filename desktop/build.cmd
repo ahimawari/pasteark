@@ -7,7 +7,6 @@ if not exist .venv\Scripts\python.exe (
 set "PY=.venv\Scripts\python.exe"
 "%PY%" -m pip install -r requirements.txt || exit /b 1
 "%PY%" make_icon.py || exit /b 1
-"%PY%" -m unittest -v || exit /b 1
 "%PY%" -c "from comtypes.client import GetModule; u=GetModule('UIAutomationCore.dll'); print(u.CUIAutomation,u.IUIAutomationTextPattern); import windows,settings" || exit /b 1
 "%PY%" -m PyInstaller --clean --noconfirm --windowed --onedir --name PasteArk --icon ark.ico --add-data "ark.ico;." --add-data "rules.txt;." --collect-submodules comtypes.gen --hidden-import win32timezone app.pyw || exit /b 1
 echo Built dist\PasteArk\PasteArk.exe

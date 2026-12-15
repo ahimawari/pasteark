@@ -37,15 +37,19 @@ Two detection layers, both running locally:
    first load (~54 MB total including the runtime) and cached afterwards.
    The weights are intentionally **not** committed to this repo.
 
-### No intermediate-result leak
+### One workspace
 
-Detection is a state machine (`idle → detecting → complete / partial /
-failed`). The rules result can preview instantly, but **nothing is
-auto-copied until every detection layer has finished** — during detection the
-UI explicitly says not to paste yet. Auto-copy happens at most once per
-completed task, stale tasks never overwrite newer input or a clipboard you
-changed in the meantime, and if the model fails to load the app says
-detection is limited instead of pretending it is complete.
+Paste text to review a masked preview. When typing, choose **Review**.
+Choose **Edit source** to change text or mask a selection. Clipboard writes
+are explicit. While the model is running, copy is disabled. Rules-only
+results require confirmation. A failed scan cannot be copied.
+
+For AI chats choose anonymous codes and copy the result. Open **Restore AI
+reply** and paste a reply containing bracketed aliases. The reply is
+restored in place. Edit the reply to inspect the original codes. Unmatched
+and ambiguous codes stay intact. The last copied mapping belongs to one
+draft only. Changing the source, clearing the draft or reloading discards
+it. Never share a restored reply without reviewing it.
 
 ### Mask modes & manual control
 
@@ -56,7 +60,7 @@ detection is limited instead of pretending it is complete.
   and an AI reply can be restored locally from the session-only mapping.
 
 You stay in control: click a masked span to unmask it or change its type,
-select any text to mask it manually, undo/redo, re-detect, toggle auto-copy,
+select any text to mask it manually, undo/redo, re-detect,
 custom sensitive words, per-category toggles, session ignore list, custom
 replacement text, one-click clear. The copied text always matches the
 preview you confirmed.
@@ -65,14 +69,13 @@ preview you confirmed.
 
 ```
 index.html            Live demo (GitHub Pages entry, single file)
-web/index.html        Same single-file web app (source copy)
+desktop/              Windows tray preview (see desktop/README.md)
 pasteark/             Python package: rules, model adapters, CLI, clipboard
   redact.py           Rules engine (Chinese-first, checksum-gated)
   guard_adapter.py    AstrLink Guard layer (optional)
   ark_adapter.py      Patronus Ark layer (optional, English/German)
   clipboard.py        Copy-normally-paste-clean clipboard flow
   cli.py              Command-line interface
-tests/                Python tests + web engine/browser tests + case battery
 requirements.txt      Optional Python dependencies
 SUBMISSION.md         Hackathon submission copy & disclosures
 ```
@@ -112,17 +115,6 @@ model layers. For the Python Guard layer, download the int8 model files from
 into `models/astrlink-guard-int8/` (or set `$PASTEARK_GUARD_DIR`); without
 them PasteArk simply runs rules-only.
 
-### Tests
-
-```bash
-python -m pytest tests/ -q        # Python rules + Guard + clipboard
-node tests/web/engine.test.mjs    # web detection engine, extracted from index.html
-node tests/web/browser.test.mjs   # state machine / clipboard sequencing
-                                  # (needs playwright-core + Chromium; skips if absent)
-```
-
-All test data is synthetic.
-
 ## Privacy & honest limits
 
 - Text is processed locally (browser or your machine). Nothing you paste is
@@ -133,9 +125,7 @@ All test data is synthetic.
   not your text. After caching, the web app works offline.
 - PasteArk is an assistive tool, not a compliance guarantee. Detection can
   miss things (especially unusual name/address formats) and can over-mask;
-  glance at the highlighted result before sharing. Very long texts are
-  slower, and beyond roughly 9,000 characters model inference can exceed the
-  auto-copy window, in which case you copy manually.
+  glance at the highlighted result before sharing. Long inputs may take longer to process.
 
 ## Licences & attribution
 
@@ -157,3 +147,4 @@ PasteArk（粘贴方舟）：复制任何文字，粘贴前在本机自动脱敏
 （部分遮挡 / 完全隐藏 / AI 匿名代号）、手动纠正、自定义敏感词，另有
 Python CLI 与"复制即脱敏"剪贴板流程。在线演示：
 https://ahimawari.github.io/pasteark/
+

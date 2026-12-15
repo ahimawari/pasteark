@@ -93,7 +93,7 @@ try{
     transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
   .wrap{max-width:880px;margin:0 auto;padding:20px 20px 44px;
     transition:max-width var(--dur-slow) var(--ease)}
-  body[data-ui="working"] .wrap{max-width:1280px}
+  body[data-ui="working"] .wrap{max-width:880px}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
     clip:rect(0 0 0 0);white-space:nowrap}
   .spacer{flex:1}
@@ -143,12 +143,6 @@ try{
 
   /* ---- workspace layout ---- */
   .workspace{display:flex;flex-direction:column;gap:var(--s4)}
-  @media (min-width:1024px){
-    body[data-ui="working"] .workspace{display:grid;
-      grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
-    body[data-ui="working"] .toolbar,
-    body[data-ui="working"] #settingsPanel{grid-column:1/-1}
-  }
   .card{background:var(--surface);border:1px solid var(--line);
     border-radius:var(--r-lg);box-shadow:var(--shadow-md);padding:var(--s4)}
   .panel-head{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;
@@ -295,17 +289,19 @@ try{
     color:var(--warn-ink);font-weight:600}
 
   /* ---- restore AI reply (anon mode) ---- */
-  #restoreBox{margin-top:var(--s4);padding-top:var(--s4);
-    border-top:1px dashed var(--line-strong)}
-  #restoreBox h3{font-size:14px;margin:0 0 4px}
-  #restoreBox .note{color:var(--muted);font-size:var(--fs-sm);margin:0 0 10px}
-  #restoreIn{min-height:76px;font-size:14px}
-  #restoreBox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-  #restoreOut{background:var(--accent-soft);border:1px solid var(--ok-line);
-    border-radius:var(--r-md);padding:14px 16px;margin-top:12px;
-    white-space:pre-wrap;word-break:break-word;font-size:var(--fs-md);line-height:1.7}
-
-  /* ---- sticky action toolbar ---- */
+  #reply{min-height:clamp(185px,34vh,410px);line-height:1.8}
+  #reply[readonly]{background:var(--accent-soft);cursor:text}
+  #replyInfo,#replyNote{font-size:14px;color:var(--muted);margin:10px 0}
+  #replyNote{color:var(--accent-soft-ink);min-height:1.6em}
+  .reply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  #out{min-height:185px;line-height:1.85}
+  #inputCard,#resultCard,#replyCard{padding:clamp(14px,3vw,26px)}
+  #review{margin-left:auto}
+  #replyTitle{margin-right:auto}
+  #openReply{color:var(--accent-soft-ink);background:var(--accent-soft)}
+  #maskSelectionBtn{margin-top:6px}
+  #hero h1{font-weight:680;letter-spacing:-.025em}
+  @media(max-width:640px){#review,#copyReply{flex:1 1 100%}.toolbar{position:static!important}}
   .toolbar{position:sticky;bottom:14px;z-index:20;display:flex;align-items:center;
     gap:10px 14px;flex-wrap:wrap;background:var(--surface);
     border:1px solid var(--line);border-radius:var(--r-lg);
@@ -550,12 +546,9 @@ try{
 
   <section class="card" id="resultCard" hidden>
     <div class="panel-head">
-      <h2 data-i18n="viewResult"></h2>
+      <button class="btn btn-ghost" id="editSource"></button>
       <span class="spacer"></span>
-      <span class="segmented" role="radiogroup" data-i18n-aria="viewResult">
-        <label><input type="radio" name="viewMode" value="result" checked><span data-i18n="viewResult"></span></label>
-        <label><input type="radio" name="viewMode" value="original"><span data-i18n="viewOriginal"></span></label>
-      </span>
+      <button class="btn" id="openReply" hidden></button>
     </div>
     <p id="taskStatus" role="status" aria-live="polite" data-state="idle">
       <span id="taskStatusIcon" class="status-ic" aria-hidden="true"></span>
@@ -586,8 +579,7 @@ try{
       </button>
     </div>
     <div id="out" dir="auto"></div>
-    <div id="origView" dir="auto" hidden></div>
-    <p class="hint-line" id="origHint" hidden data-i18n="origHint"></p>
+
     <div id="spanPopover" hidden>
       <b id="popTitle"></b>
       <div class="row">
@@ -617,23 +609,22 @@ try{
         <button class="btn btn-ghost" id="copyConfirmNo" type="button" data-i18n="copyConfirmNo"></button>
       </div>
     </div>
-    <section id="restoreBox" hidden>
-      <h3 data-i18n="restoreTitle"></h3>
-      <p class="note" data-i18n="restoreHint"></p>
-      <label class="sr-only" for="restoreIn" data-i18n="restoreTitle"></label>
-      <textarea id="restoreIn" dir="auto"></textarea>
-      <div class="row">
-        <button class="btn" id="restoreBtn" type="button">
-          <svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg>
-          <span data-i18n="restoreBtn"></span>
-        </button>
-        <button class="btn btn-ghost" id="restoreCopyBtn" type="button" hidden>
-          <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
-          <span data-i18n="restoreCopy"></span>
-        </button>
-      </div>
-      <div id="restoreOut" dir="auto" hidden></div>
-    </section>
+  </section>
+  <section class="card" id="replyCard" hidden>
+    <div class="panel-head">
+      <button class="btn btn-ghost" id="backResult"></button>
+      <h2 id="replyTitle"></h2>
+      <button class="btn btn-ghost" id="finishReply"></button>
+    </div>
+    <p id="replyInfo"></p>
+    <textarea dir="auto" id="reply" autocomplete="off" spellcheck="false" aria-labelledby="replyTitle" aria-describedby="replyInfo"></textarea>
+    <p id="replyNote" role="status"></p>
+    <div class="reply-actions">
+      <button class="btn btn-ghost" id="clearReply"></button>
+      <span class="spacer"></span>
+      <button class="btn" id="replyAction"></button>
+      <button class="btn btn-primary" id="copyReply" hidden></button>
+    </div>
   </section>
 
   <div class="toolbar" id="toolbar" data-state="idle">
@@ -642,10 +633,6 @@ try{
       <label><input type="radio" name="maskMode" value="full"><span data-i18n="modeFull"></span></label>
       <label><input type="radio" name="maskMode" value="anon"><span data-i18n="modeAnon"></span></label>
     </span>
-    <label class="switch-wrap">
-      <input type="checkbox" class="switch" id="autoCopyToggle">
-      <span data-i18n="autoCopy"></span>
-    </label>
     <span class="spacer"></span>
     <span class="bar-status" aria-hidden="true">
       <span class="bar-dot"></span><span id="barStatusText"></span>
@@ -654,11 +641,11 @@ try{
       <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>
       <span class="btn-label" data-i18n="clear"></span>
     </button>
+    <button id="review" class="btn btn-primary" disabled></button>
     <button id="copy" class="btn btn-primary" type="button">
       <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
       <span id="copyLabel"></span>
     </button>
-    <p class="copy-hint" id="copyHint"></p>
   </div>
 
   <section class="card" id="settingsPanel" hidden>
@@ -1288,24 +1275,7 @@ function alignTokens(text,tokens){
 /* ===== end detection engine ===== */
 
 
-/* ===== PasteArk UI + task state machine =====
-   States: idle / detecting / complete / partial / failed.
-   Core safety rule (P0-1 fix): the clipboard is NEVER written from a
-   regex-only intermediate result. Auto-copy happens exactly once, only
-   when the model scan for the CURRENT task has finished, the input is
-   unchanged, the window is focused and the task is <15s old. If the model
-   is still loading the task stays in "detecting"; if loading failed it
-   goes to "partial" and never auto-copies.
-   Documented choices:
-   - Manual copy during detecting: inline confirm ("检测未完成，仍要复制？").
-   - Switching mask mode / language / settings / manual edits updates the
-     preview only; it does NOT re-copy (no clipboard surprises). Status
-     says the preview changed and to tap copy.
-   - Re-detect keeps manual corrections; editing the input resets them
-     (offsets would be meaningless). Clear wipes input, result, manual
-     edits, ignore list and undo history; it does not touch the clipboard.
-   - UI prefs (language, auto-copy, mask mode) persist in localStorage.
-     Detection settings are session-only unless "remember" is checked. */
+/* Clipboard writes require explicit user action. */
 const STR={
   en:{
     title:"PasteArk — Copy anything, paste it masked",
@@ -1314,16 +1284,13 @@ const STR={
     placeholder:"Paste text here…",
     inputLabel:"Text to mask",
     sample:"Try a sample",
-    autoCopy:"Auto-copy when done",
     modePartial:"Partial", modeFull:"Full", modeAnon:"Anonymous codes",
     redetect:"Re-detect", clear:"Clear", settings:"Settings",
     copy:"Copy masked result",
     copyDetecting:"Detecting… don't copy yet",
     copied:"Copied ✓",
-    copyHintAuto:"Auto-copy is on: the result is copied only after detection fully finishes.",
-    copyHintManual:"Auto-copy is off: tap the button to copy the masked result.",
     copyConfirmText:"Detection is not finished — names and addresses may not be masked yet. Copy anyway?",
-    copyConfirmYes:"Copy anyway", copyConfirmNo:"Wait",
+    copyConfirmYes:"Copy anyway", copyConfirmNo:"Cancel",
     masked:n=>n+" masked",
     noneReady:"No known sensitive info detected — please review before sharing.",
     nonePending:"Nothing found yet — the local model is still re-checking names & addresses.",
@@ -1334,17 +1301,12 @@ const STR={
     statusDetectingInit:"Waiting for the local model to initialize…",
     statusDoneCopied:"Done — masked result copied",
     statusReady:"Ready — tap to copy",
-    statusReadyBlur:"Detection finished while this window was not focused, so nothing was copied automatically.",
-    statusReadyOld:"Detection took a while, so nothing was copied automatically.",
-    statusReadyBlocked:"Automatic copy was blocked by the browser.",
-    statusReadyAutoOff:"Auto-copy is off.",
     statusPreviewUpdated:"Preview updated — tap to copy the new version",
     statusPartial:"Limited detection — review before copying",
     statusPartialSub:"The local model is unavailable, so names and addresses may be missed. Check the result, then copy manually.",
     statusPartialScanSub:"The local model scan failed, so names and addresses may be missed. Check the result, then copy manually.",
     statusFailed:"Detection failed — review before copying",
     statusFailedSub:"Something went wrong while detecting. The preview may be incomplete.",
-    toastDoneCopied:"Done — masked result copied",
     toastCopied:"Copied ✓",
     toastCopiedPartial:"Copied — detection was limited, please review",
     toastCopiedDetecting:"Copied before detection finished — please review",
@@ -1384,21 +1346,18 @@ const STR={
   },
   zh:{
     title:"PasteArk 粘贴方舟 — 复制任何文字，粘贴出去已脱敏",
-    tagline:"复制任何文字，粘贴出去已脱敏。",
+    tagline:"分享前，先隐去私密信息",
     sub:"检测在本机进行，文字不上传。本地模型首次加载时需要联网下载。",
     placeholder:"把文字粘贴到这里…",
     inputLabel:"要脱敏的文字",
     sample:"填入示例",
-    autoCopy:"完成后自动复制",
     modePartial:"部分遮盖", modeFull:"完全遮盖", modeAnon:"匿名代号",
     redetect:"重新检测", clear:"清空", settings:"设置",
     copy:"复制脱敏结果",
     copyDetecting:"检测中…暂勿复制",
     copied:"已复制 ✓",
-    copyHintAuto:"自动复制已开启：只有检测全部完成后才会复制结果。",
-    copyHintManual:"自动复制已关闭：点按钮复制脱敏结果。",
     copyConfirmText:"检测未完成，人名/地址可能还没遮住。仍要复制？",
-    copyConfirmYes:"仍要复制", copyConfirmNo:"等检测完",
+    copyConfirmYes:"仍要复制", copyConfirmNo:"取消",
     masked:n=>"已脱敏 "+n+" 处",
     noneReady:"未检测到已知敏感信息，请检查后分享。",
     nonePending:"暂未发现，本地模型正在复查人名/地址。",
@@ -1409,17 +1368,12 @@ const STR={
     statusDetectingInit:"等待本地模型初始化…",
     statusDoneCopied:"脱敏完成，已复制",
     statusReady:"已完成，点复制",
-    statusReadyBlur:"检测完成时窗口不在前台，没有自动复制。",
-    statusReadyOld:"检测耗时较久，没有自动复制。",
-    statusReadyBlocked:"自动复制被浏览器拦了。",
-    statusReadyAutoOff:"自动复制已关闭。",
     statusPreviewUpdated:"预览已更新，点复制新版",
     statusPartial:"检测不完整，复制前请检查",
     statusPartialSub:"本地模型不可用，人名/地址可能漏检。请检查结果后手动复制。",
     statusPartialScanSub:"本地模型扫描失败，人名/地址可能漏检。请检查结果后手动复制。",
     statusFailed:"检测失败，复制前请检查",
     statusFailedSub:"检测时出了问题，预览可能不完整。",
-    toastDoneCopied:"脱敏完成，已复制",
     toastCopied:"已复制 ✓",
     toastCopiedPartial:"已复制（检测不完整，请检查）",
     toastCopiedDetecting:"已在检测完成前复制，请检查",
@@ -1464,12 +1418,11 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&q
 
 /* ---- persisted UI prefs + session settings ---- */
 let lang=(navigator.language||"").toLowerCase().startsWith("zh")?"zh":"en";
-let autoCopy=true, maskMode="partial";
+let maskMode="anon";
 try{
   const ui=JSON.parse(localStorage.getItem("pasteark-ui-v1")||"null");
   if(ui){
     if(ui.lang==="en"||ui.lang==="zh") lang=ui.lang;
-    if(typeof ui.autoCopy==="boolean") autoCopy=ui.autoCopy;
     if(["partial","full","anon"].includes(ui.mode)) maskMode=ui.mode;
   }else{
     const legacy=localStorage.getItem("pasteark-lang");
@@ -1478,7 +1431,7 @@ try{
 }catch(e){}
 function persistUI(){
   try{
-    localStorage.setItem("pasteark-ui-v1",JSON.stringify({lang,autoCopy,mode:maskMode,theme:(document.documentElement.dataset.theme||"system")}));
+    localStorage.setItem("pasteark-ui-v1",JSON.stringify({lang,mode:maskMode,theme:(document.documentElement.dataset.theme||"system")}));
     localStorage.setItem("pasteark-lang",lang);
   }catch(e){}
 }
@@ -1501,18 +1454,13 @@ function persistSettings(){
 }
 
 /* ---- task state ---- */
-const AUTO_COPY_MAX_AGE_MS=window.__PASTEARK_TEST_AUTOCOPY_MAX_AGE_MS||15000;
 let taskSeq=0;
-let task={id:0,input:"",startedAt:0,state:"idle",modelHits:[],copied:false,autoCopied:false,
-  readyReason:null,scanFailed:false};
-let cleanText="", currentHits=[], previewUpdated=false, lastCopiedClean=null;
+let task={id:0,input:"",startedAt:0,state:"idle",modelHits:[],copied:false,
+  scanFailed:false};
+let cleanText="", currentHits=[], previewUpdated=false;
 let manualState={unmasked:[],unmaskedSpans:[],kindOverride:{},modeOverride:{},manualSpans:[]};
 let undoStack=[], redoStack=[], manualSeq=0;
 let scanTimer=null, toastTimer=null, popHit=null;
-let windowFocused=document.hasFocus();
-window.addEventListener("focus",()=>{windowFocused=true;});
-window.addEventListener("blur",()=>{windowFocused=false;});
-
 function showToast(msg,ms=2600){
   const el=$("toast");
   el.textContent=msg;
@@ -1532,16 +1480,12 @@ function paintStatus(){
       :t().statusDetectingScan;
   }else if(task.state==="complete"){
     icon="check-circle";
-    if(task.readyReason){
-      text=t().statusReady;
-      sub={blur:t().statusReadyBlur,old:t().statusReadyOld,
-        blocked:t().statusReadyBlocked,autoOff:t().statusReadyAutoOff}[task.readyReason]||"";
-    }else if(previewUpdated){
+    if(previewUpdated){
       text=t().statusPreviewUpdated;
     }else if(task.copied){
       text=t().statusDoneCopied;
     }else{
-      text=t().statusReady; sub=t().statusReadyAutoOff;
+      text=t().statusReady;
     }
   }else if(task.state==="partial"){
     icon="alert"; text=t().statusPartial;
@@ -1556,7 +1500,6 @@ function paintStatus(){
   $("copyLabel").textContent=task.state==="detecting"?t().copyDetecting:t().copy;
   $("toolbar").dataset.state=task.state;
   $("barStatusText").textContent={detecting:t().barDetecting,complete:t().barComplete,partial:t().barPartial,failed:t().barFailed}[task.state]||"";
-  $("copyHint").textContent=autoCopy?t().copyHintAuto:t().copyHintManual;
 }
 
 function render(){
@@ -1567,7 +1510,7 @@ function render(){
     syncUI();
     return;
   }
-  $("resultCard").hidden=false;
+  $("resultCard").hidden=pane!=="result";
   let result;
   try{
     result=redactText(text,{lang,mode:maskMode,modelHits:task.modelHits,
@@ -1576,7 +1519,7 @@ function render(){
       customReplacement:settings.customReplacement||null});
   }catch(e){
     task.state="failed";
-    result={clean:text,hits:[]};
+    result={clean:"",hits:[]};
   }
   cleanText=result.clean; currentHits=result.hits;
   let html="",pos=0;
@@ -1587,8 +1530,7 @@ function render(){
       +esc(kindLabel(h.kind,lang))+'">'+esc(h.masked)+"</mark>";
     pos=h.end;
   });
-  $("out").innerHTML=html+esc(text.slice(pos));
-  if($("origView").textContent!==text) $("origView").textContent=text;
+  $("out").innerHTML=task.state==="failed"?"":html+esc(text.slice(pos));
   if(result.hits.length){
     const by={};
     result.hits.forEach(h=>{by[h.kind]=(by[h.kind]||0)+1;});
@@ -1615,12 +1557,13 @@ function resetManual(){
 
 function startTask(opts={}){
   const input=$("in").value;
+  if(task.input!==input){resetDraft();pane="edit";}
   clearTimeout(scanTimer);
   $("copyConfirm").hidden=true;
   if(!opts.preserveManual) resetManual();
   task={id:++taskSeq,input,startedAt:Date.now(),
     state:!input.trim()?"idle":(modelPhase==="failed"?"partial":"detecting"),
-    modelHits:[],copied:false,autoCopied:false,readyReason:null,scanFailed:false};
+    modelHits:[],copied:false,scanFailed:false};
   previewUpdated=false;
   render();
   if(task.state==="detecting"&&modelPhase==="ready") scheduleScan(task);
@@ -1648,45 +1591,26 @@ async function runScan(forTask){
   task.modelHits=hits;
   task.state="complete";
   render();
-  maybeAutoCopy(forTask);
 }
 
 async function writeClipboard(textToCopy){
   await navigator.clipboard.writeText(textToCopy);
 }
-async function maybeAutoCopy(forTask){
-  if(forTask.autoCopied) return;
-  if(!autoCopy){ task.readyReason="autoOff"; render(); return; }
-  if(!windowFocused||!document.hasFocus()){ task.readyReason="blur"; render(); return; }
-  if(Date.now()-forTask.startedAt>AUTO_COPY_MAX_AGE_MS){ task.readyReason="old"; render(); return; }
-  if(forTask.id!==task.id||$("in").value!==forTask.input) return;
-  const snapshot=cleanText;
-  try{
-    await writeClipboard(snapshot);
-  }catch(e){
-    if(forTask.id===task.id){ task.readyReason="blocked"; render(); }
-    showToast(t().toastBlocked,4000);
-    return;
-  }
-  if(forTask.id!==task.id) return; /* write already landed; don't claim it */
-  task.copied=true; task.autoCopied=true; task.readyReason=null; previewUpdated=false;
-  lastCopiedClean=snapshot;
-  render();
-  showToast(t().toastDoneCopied);
-}
-
 async function doManualCopy(warning){
   render(); /* preview and clipboard must be identical */
-  const snapshot=cleanText, forTask=task;
+  if(!["partial","complete"].includes(task.state)) return;
+  const snapshot=cleanText, forTask=task, frozen=buildTable(task.input,currentHits);
   try{
     await writeClipboard(snapshot);
   }catch(e){
     showToast(t().toastBlocked,4000);
     return;
   }
+  if(forTask.id!==task.id||snapshot!==cleanText) return;
   if(forTask.id===task.id){
-    task.copied=true; task.readyReason=null; previewUpdated=false;
-    lastCopiedClean=snapshot;
+    if(JSON.stringify([...aliasTable])!==JSON.stringify([...frozen])) wipeReply();
+    saved=frozen.size?frozen:null;
+    task.copied=true; previewUpdated=false;
     render();
   }
   $("copyLabel").textContent=t().copied;
@@ -1695,8 +1619,8 @@ async function doManualCopy(warning){
     :warning==="detecting"?t().toastCopiedDetecting:t().toastCopied);
 }
 $("copy").addEventListener("click",()=>{
-  if(task.state==="idle") return;
-  if(task.state==="detecting"||task.state==="failed"){
+  if(pane!=="result"||!["partial","complete"].includes(task.state)) return;
+  if(task.state==="partial"){
     $("copyConfirm").hidden=false;
     $("copyConfirmYes").focus();
     return;
@@ -1705,31 +1629,24 @@ $("copy").addEventListener("click",()=>{
 });
 $("copyConfirmYes").addEventListener("click",()=>{
   $("copyConfirm").hidden=true;
-  doManualCopy(task.state==="failed"?"failed":"detecting");
+  if(task.state==="partial"&&pane==="result") doManualCopy("partial");
 });
 $("copyConfirmNo").addEventListener("click",()=>{ $("copyConfirm").hidden=true; });
 
 function showResult(){
-  const card=$("resultCard");
-  if(card.hidden) return;
-  if(innerWidth<1024){
-    const r=card.getBoundingClientRect();
-    if(r.top<0||r.top>innerHeight*.45)
-      card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches
-        ?"auto":"smooth",block:"start"});
-  }
-  card.classList.add("flash");
-  setTimeout(()=>card.classList.remove("flash"),1600);
+  if(task.state!=="idle"&&pane!=="reply") switchPane("result",true);
 }
 $("in").addEventListener("input",()=>startTask());
-$("in").addEventListener("paste",()=>setTimeout(showResult,60));
+$("in").addEventListener("input",e=>{
+  if(e.inputType==="insertFromPaste") showResult();
+});
 function clearAll(){
   clearTimeout(scanTimer);
+  resetDraft();
   $("in").value="";
   settings.ignoreList=[];
   $("ignoreList").value="";
   persistSettings();
-  lastCopiedClean=null;
   startTask(); /* new task id also wipes anon map + restore box via syncUI */
   $("in").focus();
 }
@@ -1737,14 +1654,6 @@ $("clearBtn").addEventListener("click",clearAll);
 $("clearBtn2").addEventListener("click",clearAll);
 $("redetectBtn").addEventListener("click",()=>{
   if($("in").value.trim()) startTask({preserveManual:true});
-});
-$("autoCopyToggle").addEventListener("change",e=>{
-  autoCopy=e.target.checked;
-  persistUI();
-  /* Toggling on does not retroactively copy; it just clears the
-     "auto-copy is off" explanation. */
-  if(autoCopy&&task.readyReason==="autoOff") task.readyReason=null;
-  paintStatus();
 });
 document.querySelectorAll('input[name="maskMode"]').forEach(r=>{
   r.addEventListener("change",()=>{
@@ -1755,15 +1664,6 @@ document.querySelectorAll('input[name="maskMode"]').forEach(r=>{
     render(); /* mode switch never re-copies */
   });
 });
-document.querySelectorAll('input[name="viewMode"]').forEach(r=>{
-  r.addEventListener("change",()=>{
-    const orig=r.value==="original"&&r.checked;
-    $("origView").hidden=!orig;
-    $("out").hidden=orig;
-    $("origHint").hidden=!orig;
-  });
-});
-
 /* ---- manual correction ---- */
 function snapshotManual(){ return JSON.stringify(manualState); }
 function pushUndo(){
@@ -1863,23 +1763,13 @@ $("popMode").addEventListener("change",e=>{
 $("maskSelectionBtn").addEventListener("click",()=>{
   const text=$("in").value;
   let start=-1,end=-1;
-  const sel=window.getSelection();
-  if(sel&&sel.rangeCount&&!$("origView").hidden){
-    const range=sel.getRangeAt(0);
-    if($("origView").contains(range.startContainer)
-       &&range.startContainer.nodeType===3
-       &&range.endContainer===range.startContainer){
-      start=range.startOffset; end=range.endOffset;
-    }
-  }
   if(start<0&&$("in").selectionStart!==$("in").selectionEnd){
     start=$("in").selectionStart; end=$("in").selectionEnd;
   }
   if(start<0||end<=start||end>text.length){ showToast(t().toastSelectFirst); return; }
   pushUndo();
   manualState.manualSpans.push({id:"m"+(++manualSeq),start,end,kind:"manual"});
-  document.querySelector('input[name="viewMode"][value="result"]').checked=true;
-  $("origView").hidden=true; $("out").hidden=false; $("origHint").hidden=true;
+  pane="result";
   manualChanged();
 });
 
@@ -1934,6 +1824,7 @@ $("settingsBtn").addEventListener("click",()=>{
   const panel=$("settingsPanel");
   panel.hidden=!panel.hidden;
   $("settingsBtn").setAttribute("aria-expanded",String(!panel.hidden));
+  if(!panel.hidden) panel.scrollIntoView({block:"nearest"});
 });
 
 /* ---- AstrLink Guard model layer ----
@@ -1950,7 +1841,6 @@ const ID2LABEL=["O","B-email","I-email","B-phone","I-phone","B-account","I-accou
   "B-common_secret","I-common_secret","B-private_address","I-private_address",
   "B-private_date","I-private_date","B-private_person","I-private_person"];
 let guard=null;
-let lastScanDebug=[];
 let modelPhase="downloading", modelPct=null, loadPromise=null;
 
 function paintModelPill(){
@@ -1996,7 +1886,6 @@ async function cachedFetch(url,onProgress){
   return res;
 }
 async function guardScan(text){
-  lastScanDebug=[];
   const {ort,session,tok}=guard;
   const enc=tok.encode(text);
   const ids=enc.ids.slice(1,-1), tokens=enc.tokens.slice(1,-1);
@@ -2021,8 +1910,6 @@ async function guardScan(text){
         const valid=(cur.allOk&&score>=0.8&&cur.end>cur.start&&LABELS[cur.label])
           ?validateModelSpan(text,{kind:LABELS[cur.label],start:cur.start,end:cur.end})
           :null;
-        lastScanDebug.push({label:cur.label,start:cur.start,end:cur.end,
-          score:Math.round(score*1000)/1000,allOk:cur.allOk,kept:!!valid});
         if(valid) spans.push({...valid,src:"guard"});
       }
       cur=null;
@@ -2117,20 +2004,18 @@ function applyLang(){
   document.querySelectorAll("[data-i18n]").forEach(el=>{
     el.textContent=t()[el.dataset.i18n];
   });
+  $("in").setAttribute("spellcheck","false");
   $("in").placeholder=t().placeholder+"  ("+(IS_MAC?"⌘V":"Ctrl+V")+")";
   document.querySelectorAll("[data-i18n-aria]").forEach(el=>{
     el.setAttribute("aria-label",t()[el.dataset.i18nAria]);
     el.title=t()[el.dataset.i18nAria];
   });
-  $("shortcutHint").innerHTML=lang==="zh"
-    ?"快捷键：<kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>V</kbd> 粘贴 · <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>Enter</kbd> 复制 · <kbd>Alt</kbd>+<kbd>1/2/3</kbd> 切换模式 · 也可拖入文字或 .txt/.md 文件"
-    :"Shortcuts: <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>V</kbd> paste · <kbd>"+(IS_MAC?"⌘":"Ctrl")+"</kbd>+<kbd>Enter</kbd> copy · <kbd>Alt</kbd>+<kbd>1/2/3</kbd> switch mode · or drop text / a .txt/.md file";
+  $("shortcutHint").textContent=say("也可以拖入 TXT 或 Markdown 文件","You can also drop a TXT or Markdown file.");
   paintThemeBtn();
   $("langEn").classList.toggle("active",lang==="en");
   $("langZh").classList.toggle("active",lang==="zh");
   $("langEn").setAttribute("aria-pressed",String(lang==="en"));
   $("langZh").setAttribute("aria-pressed",String(lang==="zh"));
-  $("autoCopyToggle").checked=autoCopy;
   document.querySelectorAll('input[name="maskMode"]').forEach(r=>{
     r.checked=r.value===maskMode;
   });
@@ -2149,19 +2034,6 @@ function setLang(next){
 $("langEn").addEventListener("click",()=>setLang("en"));
 $("langZh").addEventListener("click",()=>setLang("zh"));
 
-/* Test/introspection surface: engine functions + state snapshot only.
-   No input text is exposed beyond what the page already shows. */
-window.PasteArk={regexHits,redactText,validateModelSpan,alignTokens,KINDS,
-  getScanDebug:()=>lastScanDebug,
-  debugTokens:(text)=>{ if(!guard) return null;
-    const enc=guard.tok.encode(text);
-    const tokens=enc.tokens.slice(1,-1);
-    return {tokens,aligned:alignTokens(text,tokens)}; },
-  getState:()=>({state:task.state,taskId:task.id,modelPhase,modelPct,
-    cleanText,hits:currentHits.map(h=>({kind:h.kind,start:h.start,end:h.end,
-      masked:h.masked,src:h.src}))})};
-
-
 /* ===== UI redesign layer (Phase 4): theme, samples, editor affordances,
    category colors, import/export, anon restore, shortcuts.
    Behavior contract unchanged: this layer never writes the clipboard
@@ -2169,10 +2041,9 @@ window.PasteArk={regexHits,redactText,validateModelSpan,alignTokens,KINDS,
 Object.assign(STR.en,{
   brandSub:"",
   footer:"Open Build @ Merry Shipmas",
-  tagline:"Copy anything. Paste it masked.",
+  tagline:"Share without the private details",
   sub:"Names, numbers and secrets are masked on your device — your text is never uploaded.",
   inputLabel:"Original text",
-  autoCopy:"Auto-copy",
   modeAnon:"Anonymous",
   copied:"Copied",
   modelReady:"Local model ready",
@@ -2199,13 +2070,6 @@ Object.assign(STR.en,{
   themeSystem:"Theme: system (tap for light)",
   themeLight:"Theme: light (tap for dark)",
   themeDark:"Theme: dark (tap for system)",
-  restoreTitle:"Restore an AI reply",
-  restoreHint:"Paste the AI's reply with anonymous codes like [Person A] — originals are restored from this session's memory only, never stored.",
-  restoreBtn:"Restore originals",
-  restoreCopy:"Copy restored text",
-  restorePlaceholder:"Paste the AI reply here…",
-  restoreNone:"No anonymous codes from this session were found in that text.",
-  restoreDone:n=>"Restored "+n+(n===1?" code":" codes"),
   chipTitle:"Tap to locate",
   samples:{
     chat:"Mum: Jane, are you home yet? Call me on +1 415-555-0132 when you land.\nJane Miller: Home! My verification code is 483926 — don't share it. Email me at jane@example.com.",
@@ -2216,10 +2080,9 @@ Object.assign(STR.en,{
 Object.assign(STR.zh,{
   brandSub:"粘贴方舟",
   footer:"Open Build @ Merry Shipmas",
-  tagline:"复制任何文字，粘贴出去已脱敏。",
-  sub:"人名、号码、密钥都在本机遮好，原文不上传。",
+  tagline:"分享前，先隐去私密信息",
+  sub:"粘贴原文，在本机检查。发给 AI 后，还能用代号还原回复。",
   inputLabel:"原文",
-  autoCopy:"自动复制",
   copied:"已复制",
   modelReady:"本地模型就绪",
   pasteBtn:"粘贴",
@@ -2245,13 +2108,6 @@ Object.assign(STR.zh,{
   themeSystem:"外观：跟随系统（点按切浅色）",
   themeLight:"外观：浅色（点按切深色）",
   themeDark:"外观：深色（点按跟随系统）",
-  restoreTitle:"还原 AI 回复",
-  restoreHint:"把带 [人物A] 这类匿名代号的 AI 回复粘进来，按本次会话的对应关系还原。对应关系只存在内存里，不保存。",
-  restoreBtn:"还原原文",
-  restoreCopy:"复制还原结果",
-  restorePlaceholder:"把 AI 的回复粘贴到这里…",
-  restoreNone:"这段文字里没有本次会话的匿名代号。",
-  restoreDone:n=>"已还原 "+n+" 处代号",
   chipTitle:"点按定位",
   samples:{
     chat:"妈妈：小明到家了吗？到了给我打电话 13812345678，微信号 xiaoming_2026。\n李小明：到了。验证码 483926 别告诉别人，邮箱 test@example.com。",
@@ -2394,10 +2250,6 @@ const chipCycle={};
 $("stats").addEventListener("click",e=>{
   const chip=e.target.closest(".chip[data-kind]");
   if(!chip) return;
-  if($("out").hidden){ /* locating implies the result view */
-    document.querySelector('input[name="viewMode"][value="result"]').checked=true;
-    $("origView").hidden=true; $("out").hidden=false; $("origHint").hidden=true;
-  }
   const marks=[...$("out").querySelectorAll('mark[data-kind="'+chip.dataset.kind+'"]')];
   if(!marks.length) return;
   const i=(chipCycle[chip.dataset.kind]=((chipCycle[chip.dataset.kind]??-1)+1)%marks.length);
@@ -2414,8 +2266,7 @@ $("highlightBtn").addEventListener("click",()=>{
   $("highlightIconUse").setAttribute("href",plain?"#i-eye-off":"#i-eye");
 });
 $("exportBtn").addEventListener("click",()=>{
-  if(task.state==="idle") return;
-  if(task.state==="detecting"||task.state==="failed"){
+  if(task.state!=="complete"){
     showToast(t().exportWait,3600); return;
   }
   render(); /* export exactly what the preview shows */
@@ -2428,30 +2279,136 @@ $("exportBtn").addEventListener("click",()=>{
   showToast(task.state==="partial"?t().exportPartial:t().exportDone,3600);
 });
 
-/* ---- anon restore: code -> original, memory-only, wiped with the task ---- */
-let anonMap={}, restoreTaskId=-1, popIdx=-1;
-$("restoreBtn").addEventListener("click",()=>{
-  let text=$("restoreIn").value, count=0;
-  const codes=Object.keys(anonMap).sort((a,b)=>b.length-a.length);
-  for(const code of codes){
-    const parts=text.split(code);
-    if(parts.length>1){ count+=parts.length-1; text=parts.join(anonMap[code]); }
+/* One visible surface. A copied alias table stays tied to that exact draft. */
+let popIdx=-1, pane="edit", saved=null, aliasTable=new Map(), replySource="", revealed=false;
+const say=(zh,en)=>lang==="zh"?zh:en;
+function keyOf(code){
+  return code.normalize("NFKC").replace(/[\s_*]/gu,"").toLowerCase();
+}
+function buildTable(text,hits){
+  const table=new Map();
+  for(const h of hits){
+    if(h.effectiveMode!=="anon") continue;
+    const key=keyOf(h.masked.slice(1,-1)), value=text.slice(h.start,h.end);
+    // Don't guess when two originals normalize to the same alias.
+    table.set(key,table.has(key)&&table.get(key)!==value?null:value);
   }
-  if(!count){
-    $("restoreOut").hidden=true; $("restoreCopyBtn").hidden=true;
-    showToast(t().restoreNone,3600); return;
+  return table;
+}
+function restoreReply(source,table){
+  let count=0, unknown=0;
+  // Single pass: a restored value must never become another lookup.
+  const text=source.replace(/\[([^\[\]\r\n]{1,64})\]|【([^【】\r\n]{1,64})】|［([^［］\r\n]{1,64})］/gu,
+    (full,a,b,c)=>{
+      const key=keyOf(a||b||c), value=table.get(key);
+      if(value==null){
+        if(table.has(key)||/^[\p{L}]+(?:[a-z]|\d+)$/u.test(key)) unknown++;
+        return full;
+      }
+      count++;
+      return value;
+    });
+  return {text,count,unknown};
+}
+function wipeReply(){
+  replySource=""; revealed=false;
+  $("reply").value=""; $("reply").readOnly=false; $("replyNote").textContent="";
+}
+function resetDraft(){
+  saved=null; aliasTable.clear(); wipeReply();
+  $("out").replaceChildren(); $("stats").replaceChildren();
+  $("copyConfirm").hidden=true;
+}
+function switchPane(next,focus=false){
+  pane=next;
+  const edit=pane==="edit", result=pane==="result", reply=pane==="reply";
+  $("inputCard").hidden=!edit;
+  $("resultCard").hidden=!result;
+  $("replyCard").hidden=!reply;
+  $("toolbar").hidden=reply;
+  $("copy").hidden=!result;
+  $("review").hidden=!edit;
+  $("review").disabled=task.state==="idle";
+  $("maskSelectionBtn").hidden=!edit||task.state==="idle";
+  $("openReply").hidden=!result||!aliasTable.size||!["complete","partial"].includes(task.state);
+  $("clearBtn").hidden=edit;
+  $("review").textContent=say("查看脱敏结果 →","Review →");
+  $("editSource").textContent=say("← 编辑原文","← Edit source");
+  $("openReply").textContent=say("还原 AI 回复","Restore AI reply");
+  $("barStatusText").parentElement.hidden=!edit;
+  $("backResult").textContent=say("← 返回结果","← Back to result");
+  $("replyTitle").textContent=say("还原 AI 回复","Restore AI reply");
+  $("reply").placeholder=say("粘贴含 [人物A] 等代号的回复，自动预览还原结果…","Paste a reply containing [Person A] or other aliases…");
+  $("replyInfo").textContent=saved
+    ?say("使用上次复制的代号表。还原后含真实信息，请勿转发。","Using aliases from your last copy. Keep restored details private.")
+    :say("使用当前结果的代号表。还原后含真实信息，请勿转发。","Using current aliases. Keep restored details private.");
+  $("clearReply").textContent=say("清空回复","Clear reply");
+  $("finishReply").textContent=say("结束并清空","End and clear");
+  $("replyAction").textContent=revealed?say("编辑回复","Edit reply"):say("还原","Restore");
+  $("copyReply").textContent=say("复制还原内容","Copy restored text");
+  $("copyReply").hidden=!revealed;
+  $("replyAction").disabled=!$("reply").value.trim();
+  if(edit) autogrow();
+  if(focus) (edit?$("in"):reply?$("reply"):$("out")).focus();
+}
+function reveal(){
+  const input=$("reply");
+  if(revealed){
+    input.value=replySource; input.readOnly=false; revealed=false;
+    $("replyNote").textContent="";
+  }else{
+    replySource=input.value;
+    const {text,count,unknown}=restoreReply(replySource,aliasTable);
+    if(!count){
+      $("replyNote").textContent=say("没找到匹配代号。请保留代号和方括号，并使用同一份原文。","No matching aliases. Keep the brackets and use the same draft.");
+      return;
+    }
+    input.value=text; input.readOnly=true; revealed=true;
+    $("replyNote").textContent=say("已还原 "+count+" 处","Restored "+count)
+      +(unknown?say(" · "+unknown+" 处未匹配，已保留"," · "+unknown+" unmatched, kept as written"):"");
   }
-  $("restoreOut").textContent=text;
-  $("restoreOut").hidden=false;
-  $("restoreCopyBtn").hidden=false;
-  showToast(t().restoreDone(count));
-});
-$("restoreCopyBtn").addEventListener("click",async()=>{
-  try{
-    await writeClipboard($("restoreOut").textContent);
-    showToast(t().toastCopied);
-  }catch(e){ showToast(t().toastBlocked,4000); }
-});
+  switchPane("reply",true);
+}
+$("review").onclick=()=>{if(task.state!=="idle") switchPane("result",true);};
+$("editSource").onclick=()=>switchPane("edit",true);
+$("openReply").onclick=()=>switchPane("reply",true);
+$("backResult").onclick=()=>switchPane("result",true);
+$("replyAction").onclick=reveal;
+$("reply").oninput=()=>{ $("replyNote").textContent=""; $("replyAction").disabled=!$("reply").value.trim(); };
+$("reply").onpaste=e=>{
+  const value=e.clipboardData?.getData("text/plain");
+  if(!value) return;
+  e.preventDefault();
+  const input=$("reply");
+  if(revealed) wipeReply();
+  input.setRangeText(value,input.selectionStart,input.selectionEnd,"end");
+  input.dispatchEvent(new Event("input"));
+  reveal();
+};
+$("clearReply").onclick=()=>{wipeReply();switchPane("reply",true);};
+$("finishReply").onclick=clearAll;
+$("copyReply").onclick=async()=>{
+  if(!revealed||pane!=="reply") return;
+  try{await writeClipboard($("reply").value);showToast(t().toastCopied);}
+  catch{showToast(t().toastBlocked);}
+};
+$("inputCard").querySelector(".input-foot").before($("maskSelectionBtn"));
+$("out").tabIndex=-1;
+function syncUI(){
+  const working=task.state!=="idle";
+  $("copyConfirm").hidden=true;
+  document.body.dataset.ui=working?"working":"empty";
+  $("hero").setAttribute("aria-hidden",String(working));
+  $("charCount").textContent=working?t().charCount($("in").value.length):"";
+  const nextTable=saved||buildTable(task.input,currentHits);
+  if(JSON.stringify([...aliasTable])!==JSON.stringify([...nextTable])) wipeReply();
+  aliasTable=nextTable;
+  if(pane==="reply"&&!aliasTable.size) pane="result";
+  $("exportBtn").disabled=!working||task.state!=="complete";
+  $("copy").disabled=!["complete","partial"].includes(task.state);
+  switchPane(working?pane:"edit");
+}
+
 
 /* ---- keyboard: copy, mode switch, popover Esc ---- */
 document.addEventListener("keydown",e=>{
@@ -2461,7 +2418,13 @@ document.addEventListener("keydown",e=>{
     if(mark) mark.focus();
     return;
   }
+  if(pane==="reply"){
+    if(e.key==="Escape") switchPane("result",true);
+    if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&!revealed){e.preventDefault();reveal();}
+    return;
+  }
   if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){
+    if(pane==="edit"){e.preventDefault();showResult();return;}
     if(task.state!=="idle"){ e.preventDefault(); $("copy").click(); }
     return;
   }
@@ -2473,28 +2436,6 @@ document.addEventListener("keydown",e=>{
   }
 });
 
-/* ---- syncUI: called by render() after every state change ---- */
-function syncUI(){
-  const working=task.state!=="idle";
-  document.body.dataset.ui=working?"working":"empty";
-  $("hero").setAttribute("aria-hidden",String(working));
-  $("charCount").textContent=$("in").value?t().charCount($("in").value.length):"";
-  autogrow();
-  /* anon mapping for restore; a new task wipes the restore box */
-  const text=$("in").value;
-  anonMap={};
-  for(const h of currentHits)
-    if(h.effectiveMode==="anon") anonMap[h.masked]=text.slice(h.start,h.end);
-  $("restoreBox").hidden=!Object.keys(anonMap).length;
-  if(task.id!==restoreTaskId){
-    restoreTaskId=task.id;
-    $("restoreIn").value=""; $("restoreOut").hidden=true;
-    $("restoreOut").textContent=""; $("restoreCopyBtn").hidden=true;
-  }
-  $("restoreIn").placeholder=t().restorePlaceholder;
-  $("exportBtn").disabled=!working;
-}
-
 /* Desktop gets autofocus; mobile does not pop the keyboard uninvited. */
 if(matchMedia("(hover: hover) and (pointer: fine)").matches) $("in").focus();
 
@@ -2504,3 +2445,4 @@ loadModel();
 </script>
 </body>
 </html>
+
