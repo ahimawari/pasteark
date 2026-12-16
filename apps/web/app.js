@@ -29,7 +29,6 @@ const STR={
     modePartial:"Partial", modeFull:"Full", modeAnon:"Anonymous codes",
     redetect:"Re-detect", clear:"Clear", settings:"Settings",
     copy:"Copy masked result",
-    copyPlain:"Copy plain text",
     copyDetecting:"Detecting… don't copy yet",
     copied:"Copied ✓",
     copyConfirmText:"Rules only. Names and addresses may remain visible. Copy anyway?",
@@ -98,7 +97,6 @@ const STR={
     modePartial:"部分遮盖", modeFull:"完全遮盖", modeAnon:"匿名代号",
     redetect:"重新检测", clear:"清空", settings:"设置",
     copy:"复制脱敏结果",
-    copyPlain:"复制纯文本",
     copyDetecting:"检测中…暂勿复制",
     copied:"已复制 ✓",
     copyConfirmText:"仅完成规则检测，姓名和地址可能仍可见。仍要复制？",
@@ -358,12 +356,9 @@ async function runScan(forTask){
 async function writeClipboard(textToCopy){
   await navigator.clipboard.writeText(textToCopy);
 }
-let pendingPlainCopy=false;
-async function doManualCopy(warning,plain=false){
+async function doManualCopy(warning){
   render(); /* preview and clipboard must be identical */
   if(!["partial","complete"].includes(task.state)) return;
-  /* Plain-text copy writes exactly the masked preview text: no markdown
-     fences or formatting are added on either copy path. */
   const snapshot=cleanText, forTask=task, frozen=new Map(currentTable);
   try{
     await writeClipboard(snapshot);
@@ -378,31 +373,23 @@ async function doManualCopy(warning,plain=false){
     task.copied=true; previewUpdated=false;
     render();
   }
-  if(plain){
-    $("copyPlainLabel").textContent=t().copied;
-    setTimeout(()=>{ $("copyPlainLabel").textContent=t().copyPlain; },1500);
-  }else{
-    $("copyLabel").textContent=t().copied;
-    setTimeout(()=>paintStatus(),1500);
-  }
+  $("copyLabel").textContent=t().copied;
+  setTimeout(()=>paintStatus(),1500);
   showToast(warning==="partial"||warning==="failed"?t().toastCopiedPartial
     :warning==="detecting"?t().toastCopiedDetecting:t().toastCopied);
 }
-function requestCopy(plain){
+$("copy").addEventListener("click",()=>{
   if(pane!=="result"||!["partial","complete"].includes(task.state)) return;
-  pendingPlainCopy=plain;
   if(task.state==="partial"){
     $("copyConfirm").hidden=false;
     $("copyConfirmYes").focus();
     return;
   }
-  doManualCopy(null,plain);
-}
-$("copy").addEventListener("click",()=>requestCopy(false));
-$("copyPlain").addEventListener("click",()=>requestCopy(true));
+  doManualCopy(task.state==="partial"?"partial":null);
+});
 $("copyConfirmYes").addEventListener("click",()=>{
   $("copyConfirm").hidden=true;
-  if(task.state==="partial"&&pane==="result") doManualCopy("partial",pendingPlainCopy);
+  if(task.state==="partial"&&pane==="result") doManualCopy("partial");
 });
 $("copyConfirmNo").addEventListener("click",()=>{ $("copyConfirm").hidden=true; });
 
@@ -981,7 +968,6 @@ function switchPane(next,focus=false){
   $("replyCard").hidden=!reply;
   $("toolbar").hidden=reply;
   $("copy").hidden=!result;
-  $("copyPlain").hidden=!result;
   $("review").hidden=!edit;
   $("review").disabled=task.state==="idle";
   $("maskSelectionBtn").hidden=!edit||task.state==="idle";
@@ -1084,7 +1070,6 @@ function syncUI(){
   if(pane==="reply"&&!aliasTable.size) pane="result";
   $("exportBtn").disabled=!working||!["complete","partial"].includes(task.state);
   $("copy").disabled=!["complete","partial"].includes(task.state);
-  $("copyPlain").disabled=!["complete","partial"].includes(task.state);
   switchPane(working?pane:"edit");
 }
 
