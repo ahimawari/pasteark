@@ -336,10 +336,8 @@ try{
   .toolbar[data-state="detecting"] #copy{background:var(--warn-bg);
     border-color:var(--warn-line);color:var(--warn-ink)}
   body[data-ui="empty"] .toolbar{position:static}
-  body[data-ui="empty"] #copy,body[data-ui="empty"] #copyPlain,
-  body[data-ui="empty"] .bar-status,
+  body[data-ui="empty"] #copy,body[data-ui="empty"] .bar-status,
   body[data-ui="empty"] .copy-hint{display:none}
-  #copyPlain{min-height:48px;border-radius:var(--r-md);font-size:var(--fs-md)}
   .copy-hint{width:100%;color:var(--muted);font-size:var(--fs-xs);
     margin:0;text-align:right}
 
@@ -416,7 +414,6 @@ try{
     .input-foot{gap:8px}
     h1{font-size:27px}
     #copy{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px;font-size:15px}
-    #copyPlain{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px;font-size:15px}
     .toolbar .segmented{flex:1 1 100%}
     .copy-hint{display:none}
     #toast{bottom:150px}
@@ -686,9 +683,6 @@ try{
       <span class="btn-label" data-i18n="clear"></span>
     </button>
     <button id="review" class="btn btn-primary" disabled></button>
-    <button id="copyPlain" class="btn" type="button">
-      <span id="copyPlainLabel" data-i18n="copyPlain"></span>
-    </button>
     <button id="copy" class="btn btn-primary" type="button">
       <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
       <span id="copyLabel"></span>
