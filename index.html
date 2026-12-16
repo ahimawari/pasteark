@@ -253,6 +253,11 @@ try{
   .cdot[data-group="location"]{background:var(--mark-location-line)}
   .result-tools{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;
     margin-bottom:var(--s3)}
+  /* Undo/redo carry visible labels and a larger hit area (tester feedback:
+     the icon-only history buttons were easy to miss). */
+  .history-btn{min-height:44px;padding:0 16px;gap:8px;font-size:14px;
+    font-weight:650;color:var(--ink)}
+  .history-btn .ic{width:20px;height:20px}
   #out,#origView{background:var(--surface-2);border:1px solid var(--line);
     border-radius:var(--r-md);padding:16px;min-height:120px;
     max-height:min(52vh,560px);overflow:auto;white-space:pre-wrap;
@@ -331,8 +336,10 @@ try{
   .toolbar[data-state="detecting"] #copy{background:var(--warn-bg);
     border-color:var(--warn-line);color:var(--warn-ink)}
   body[data-ui="empty"] .toolbar{position:static}
-  body[data-ui="empty"] #copy,body[data-ui="empty"] .bar-status,
+  body[data-ui="empty"] #copy,body[data-ui="empty"] #copyPlain,
+  body[data-ui="empty"] .bar-status,
   body[data-ui="empty"] .copy-hint{display:none}
+  #copyPlain{min-height:48px;border-radius:var(--r-md);font-size:var(--fs-md)}
   .copy-hint{width:100%;color:var(--muted);font-size:var(--fs-xs);
     margin:0;text-align:right}
 
@@ -409,6 +416,7 @@ try{
     .input-foot{gap:8px}
     h1{font-size:27px}
     #copy{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px;font-size:15px}
+    #copyPlain{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px;font-size:15px}
     .toolbar .segmented{flex:1 1 100%}
     .copy-hint{display:none}
     #toast{bottom:150px}
@@ -601,11 +609,13 @@ try{
       <button class="icon-btn" id="highlightBtn" type="button" aria-pressed="true" data-i18n-aria="highlight">
         <svg class="ic" aria-hidden="true"><use id="highlightIconUse" href="#i-marker"/></svg>
       </button>
-      <button class="icon-btn" id="undoBtn" type="button" data-i18n-aria="undo">
+      <button class="icon-btn history-btn" id="undoBtn" type="button" data-i18n-aria="undo">
         <svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>
+        <span data-i18n="undo"></span>
       </button>
-      <button class="icon-btn" id="redoBtn" type="button" data-i18n-aria="redo">
+      <button class="icon-btn history-btn" id="redoBtn" type="button" data-i18n-aria="redo">
         <svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg>
+        <span data-i18n="redo"></span>
       </button>
       <button class="icon-btn" id="exportBtn" type="button" data-i18n-aria="exportResult">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
@@ -676,6 +686,9 @@ try{
       <span class="btn-label" data-i18n="clear"></span>
     </button>
     <button id="review" class="btn btn-primary" disabled></button>
+    <button id="copyPlain" class="btn" type="button">
+      <span id="copyPlainLabel" data-i18n="copyPlain"></span>
+    </button>
     <button id="copy" class="btn btn-primary" type="button">
       <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>
       <span id="copyLabel"></span>
