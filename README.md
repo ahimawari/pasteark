@@ -1,4 +1,4 @@
-# PasteArk 粘贴方舟
+# PasteArk
 
 **Copy anything, paste it masked.** PasteArk detects sensitive information in
 text and masks it **locally, on your own device**, before you paste it into an
