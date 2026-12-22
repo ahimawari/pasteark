@@ -87,7 +87,7 @@ const STR={
     sampleText:"Hi, I'm Jane Miller at 428 Maple Street, Springfield. Call me at +1 415-555-0132, SSN 123-45-6789, card 4111 1111 1111 1111, email jane@example.com, passport No. C12345678. Your verification code is 483926. Order 123456789012345678 is not an ID — leave it alone.",
   },
   zh:{
-    title:"PasteArk 粘贴方舟 — 复制任何文字，粘贴出去已脱敏",
+    title:"PasteArk — 复制任何文字，粘贴出去已脱敏",
     windowsApp:"Windows 桌面版",cliApp:"命令行 CLI",
     tagline:"分享前，先隐去私密信息",
     sub:"检测在本机进行，文字不上传。本地模型首次加载时需要联网下载。",
@@ -745,7 +745,7 @@ Object.assign(STR.en,{
   },
 });
 Object.assign(STR.zh,{
-  brandSub:"粘贴方舟",
+  brandSub:"",
   footer:"Open Build @ Merry Shipmas",
   tagline:"分享前，先隐去私密信息",
   sub:"粘贴原文，在本机检查。发给 AI 后，还能用代号还原回复。",
