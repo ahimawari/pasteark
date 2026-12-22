@@ -132,6 +132,13 @@ python scripts/package.py
 
 ## Licences & attribution
 
+- **PasteArk itself** — MIT + NO CLAUDE License (MITNC-1.0,
+  `LicenseRef-MITNC-1.0`): MIT-style terms for everyone except Anthropic,
+  PBC and its affiliates, personnel acting on its behalf, crawlers, and
+  training/evaluation pipelines. See [LICENSE](LICENSE). This is
+  source-available, not OSI open source. Third-party components below keep
+  their own licences.
+
 - **AstrLink Guard** model — QuantumNous, Apache-2.0
   (https://huggingface.co/QuantumNous/astrlink-guard), weights fetched at
   runtime or Windows build time.
