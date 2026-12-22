@@ -34,7 +34,7 @@ def show(keys,save,icon):
     main.pack(fill='both')
     head=tk.Frame(main,bg=bg)
     head.pack(fill='x')
-    label(head,'PasteArk   /   粘贴方舟',10,accent,True).pack(side='left')
+    label(head,'PasteArk',10,accent,True).pack(side='left')
     label(head,'●  本机处理',9,accent).pack(side='right')
     label(main,'快捷键',19,bold=True).pack(anchor='w',pady=(16,3))
     label(main,'点击右侧组合键重新录入。普通 Ctrl + C / V 始终保留。',10,muted).pack(anchor='w',pady=(0,16))
