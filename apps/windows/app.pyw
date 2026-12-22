@@ -53,7 +53,7 @@ class Tray:
 
     def add(self,*args):
         gui.Shell_NotifyIcon(gui.NIM_ADD,(self.hwnd,1,gui.NIF_ICON|gui.NIF_MESSAGE|gui.NIF_TIP,
-                                         CLICK,self.icon,'PasteArk  ·  粘贴方舟'))
+                                         CLICK,self.icon,'PasteArk'))
         return 0
 
     last_notice=("",0)
